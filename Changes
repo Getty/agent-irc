@@ -1,6 +1,8 @@
 Revision history for agent-irc
 
 {{$NEXT}}
+
+0.3.0     2026-12-03 05:10:49Z
   - The server is TypeScript on Bun 1.4.5 and Python is no longer needed. The
     plugin starts through the getty-bun starter, which downloads Bun (about
     50 MB, checksum-verified) from GitHub on first use into the per-user slot
