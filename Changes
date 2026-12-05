@@ -2,6 +2,12 @@ Revision history for agent-irc
 
 {{$NEXT}}
 
+1.0.0-rc.3     2026-12-05 17:47:01Z
+  - Beta release candidate for the getty-next marketplace; 1.0.0 follows
+    after the beta.
+  - Starters re-rendered from agent-bun-runtime v0.3.0-rc.2: Bun installs
+    without unzip (Info-ZIP unzip, bsdtar or python3).
+
 1.0.0-rc.1     2026-12-05 03:38:02Z
   - Release candidate for the getty-next marketplace; 1.0.0 follows after the
     test round.

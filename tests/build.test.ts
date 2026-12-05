@@ -87,7 +87,7 @@ describe("dist/server.js", () => {
 });
 
 // The getty-bun starters are copies of the getty-bun-install render
-// (agent-bun-runtime v0.3.0-rc.1, vars.bun_version 1.4.5): never edited here.
+// (agent-bun-runtime v0.3.0-rc.2, vars.bun_version 1.4.5): never edited here.
 describe("bootstrap/", () => {
   const rendered = ".claude/skills/getty-bun-install/bootstrap";
 

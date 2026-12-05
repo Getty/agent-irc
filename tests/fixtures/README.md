@@ -9,7 +9,7 @@ only by the test suite on localhost and protect nothing. Regenerate with:
 
 `getty-bun-requirement.schema.json` is a byte copy of
 `assets/requirement.schema.json` from the `getty-bun-integration` skill
-(agent-bun-runtime `v0.3.0-rc.1`), which validates `gettyBun` in `package.json`.
+(agent-bun-runtime `v0.3.0-rc.2`), which validates `gettyBun` in `package.json`.
 skilletor installs that skill untracked, so a clone and CI see only this copy;
 `tests/build.test.ts` compares the two wherever the skill is installed. After a
 `ref` bump in `.claude/skilletor.json`, copy it again.
