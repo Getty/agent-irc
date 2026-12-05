@@ -2,6 +2,9 @@ Revision history for agent-irc
 
 {{$NEXT}}
 
+1.0.0-rc.1     2026-12-05 03:38:02Z
+  - Release candidate for the getty-next marketplace; 1.0.0 follows after the
+    test round.
   - The getty-bun starter is the render of agent-bun-runtime 0.3.0-rc.1: it
     restores the user's own environment before it starts Bun, so the server
     sees the variables of the shell the user works in.
