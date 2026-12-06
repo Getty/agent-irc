@@ -69,9 +69,11 @@ On the pinned Bun 1.4.5 (on agent-lab: `~/dev/agent-bun-runtime/.dev/harness/bun
   (`0.2.1     2026-10-06 05:22:18Z`). Only user-visible changes get an entry.
 - Commits: skill `getty-git-commit-style`. History before `5f27895` carries Conventional
   Commits prefixes (`fix:`, `docs:`); they are not the norm any more.
-- Tags are annotated and bare (`0.2.1`), message `<version> — <what>`.
-- A push to `main` is a release for Claude Code users: the `getty` marketplace pins no
-  version, and the plugin's version is the commit (`Changes`, `{{$NEXT}}`).
+- Tags are annotated, `v` and the version (`v0.11.0`; up to `0.2.1` they were bare), message
+  `<version> — <what>`.
+- The `getty` marketplace (`https://github.com/Getty/marketplace.git`) pins agent-irc to a
+  tag with `ref` in both catalogs: a release reaches users when that `ref` moves to the new
+  tag, not with a push to `main`.
 
 ## A live check
 

@@ -660,7 +660,8 @@ code was removed. The TOML fallback test below has nothing left to force.
 
 ## 13. Distribution
 
-Repository `Getty/agent-irc`, added to `Getty/marketplace` in both
+Repository `Getty/agent-irc`, added to the `getty` marketplace
+(`https://github.com/Getty/marketplace.git`) in both
 `.claude-plugin/marketplace.json` and `.agents/plugins/marketplace.json`,
 like `briefing`. **[corrected]** The design named
 `.agents/plugins/api_marketplace.json` as the only filename Codex looks for;
@@ -669,6 +670,11 @@ agent-irc@getty` installed from it live on 2026-09-06. License Artistic-2.0 to m
 change before the first release if MIT is preferred. Conventional commits,
 `--signoff`. A `CLAUDE.md` documents the two-harness traps found in §14 the
 way `briefing`'s does.
+**[changed 2026-12-06, 0.11.0]** Both catalogs name agent-irc as a `url`
+source, `https://github.com/Getty/agent-irc.git`, pinned with `ref` to the
+release tag (`v0.11.0`); users add the marketplace by its https address
+(README, "Install"). Commits follow skill `getty-git-commit-style`: no
+Conventional Commits type, no `--signoff`.
 
 ## 14. Verified against a real harness before release
 

@@ -22,17 +22,27 @@ Works in Claude Code and Codex from the same code. Runs on Linux; see
 
 ## Install
 
-From the [Getty marketplace](https://github.com/Getty/marketplace):
+You need Claude Code, or Codex 0.153 or later, on Linux (macOS should work
+too, see [Requirements](#requirements)). agent-irc comes from Getty's
+marketplace, which is read over https: no GitHub account and no SSH key are
+needed.
+
+In Claude Code, inside a session:
 
 ```
-# Claude Code
-/plugin marketplace add Getty/marketplace
+/plugin marketplace add https://github.com/Getty/marketplace.git
 /plugin install agent-irc@getty
+```
 
-# Codex
-codex plugin marketplace add Getty/marketplace
+For Codex, in a shell:
+
+```
+codex plugin marketplace add https://github.com/Getty/marketplace.git
 codex plugin add agent-irc@getty
 ```
+
+Nothing reaches IRC until you name at least one channel: see
+[Configure](#configure).
 
 **The first session after installing does not mirror**, unless Bun 1.4.5 is
 already on the machine -- see [The first start](#the-first-start).
@@ -53,15 +63,30 @@ from Bun's GitHub releases, checks it against the SHA-256 pinned in the
 starter, and puts it in a per-user slot that every getty-bun plugin shares:
 `~/.getty/runtimes/bun/1.4.5/<target>/` (`GETTY_HOME` moves `~/.getty`). If
 another getty-bun plugin already put 1.4.5 there, nothing is downloaded. No
-Python, no Node, no `npm install`; the download needs `curl` or `wget`, plus
-`unzip`, `flock`, `mktemp` and `sha256sum` or `shasum`, all of them standard
-on a Linux desktop.
+Node, no `npm install`.
+
+That first download needs `curl` or `wget`, `flock` (on macOS the system's
+`perl` instead), `mktemp`, `sha256sum` or `shasum`, and one program that
+unpacks a zip archive: Info-ZIP `unzip`, `bsdtar` or `python3` (a full one:
+Debian's `python3-minimal` alone does not do). A Debian or Ubuntu desktop has
+`python3`; on a minimal system install `unzip` (and `curl` if it is missing):
+
+```
+sudo apt-get update && sudo apt-get install -y unzip curl
+```
+
+The starter installs nothing into the system itself. When a tool is missing,
+the install stops before any download with one line beginning `getty-bun: `
+that names it. That line lands in the harness's MCP server log; to see it in
+your terminal, run the `ensure` command from
+[The first start](#the-first-start). Install what it names, then start a new
+session.
 
 | platform | state |
 |---|---|
 | Linux, x64 (with or without AVX2) and aarch64, glibc | supported |
 | Linux with musl libc (Alpine) | not supported: the starter refuses, the server does not start |
-| macOS | **not yet**: the starter in this version has no macOS targets and refuses to start, so nothing reaches IRC. It follows once getty-bun ships them. |
+| macOS, x64 and Apple silicon | should work, not tested: the starter installs Bun there and the server has nothing Linux-specific, but agent-irc has not been run on a Mac yet |
 | Windows | off, see below |
 
 **Windows** is not supported: there the plugin installs and stays off. Under

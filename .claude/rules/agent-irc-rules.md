@@ -55,8 +55,9 @@ write there; none is wired to the AI, the user brings single entries in as cards
 
 ## Hazards
 
-- Every push to `main` is a release: Claude Code takes the plugin version from the commit and
-  the `getty` marketplace pins none, so users auto-update. Nothing is pushed without the user's word.
+- The `getty` marketplace pins agent-irc to a tag (`ref`, from `v0.11.0` on): a release is the
+  tag plus the catalog's `ref` moved to it, and auto-updating users get it then. `main` and
+  the tags are public all the same: nothing is pushed or tagged without the user's word.
 - `winlaunch/` and `bin/agent-irc.exe` are a copy from the windows-developer hub; CI fails
   when the committed `.exe` differs from a build of `winlaunch/mcpoff.c`. Changes start there.
 - A live run costs real model usage and can reach real channels: a scratch `CODEX_HOME` does

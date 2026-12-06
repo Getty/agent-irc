@@ -15,4 +15,4 @@ same commit; a change to the team, the tests or the docs alone gets none. Then m
 passes, `{{$NEXT}}` covers every user-visible change since the last tag, the two version
 files agree. Stamp a version (the `Changes` release line, `src/version.ts`,
 `.codex-plugin/plugin.json`) only on the user's word. Push, tag or publish only on the user's
-word: a push to `main` reaches Claude Code users at once. Apply the skills above silently.
+word: `main` and the tags are public, and a tag reaches users once the marketplace's `ref` names it. Apply the skills above silently.

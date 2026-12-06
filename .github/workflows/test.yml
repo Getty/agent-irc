@@ -8,8 +8,8 @@ jobs:
   bun:
     # The server runs on the Bun the getty-bun starter installs, the version in
     # package.json gettyBun.bunVersion; CI tests, builds and renders with
-    # exactly that one. macOS: a second leg on macos-latest once getty-bun
-    # ships darwin targets (F5); getty-bun.sh refuses darwin until then.
+    # exactly that one. macOS runs in no CI: getty-bun.sh has darwin targets,
+    # a macos-latest leg is not set up yet.
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

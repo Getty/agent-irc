@@ -2,6 +2,21 @@ Revision history for agent-irc
 
 {{$NEXT}}
 
+0.11.0    2026-12-06 06:55:01Z
+  - Install from the getty marketplace by its https address, no GitHub
+    account needed: `/plugin marketplace add
+    https://github.com/Getty/marketplace.git`, then `/plugin install
+    agent-irc@getty` (Codex: `codex plugin marketplace add` with the same
+    address, then `codex plugin add agent-irc@getty`). The marketplace pins
+    agent-irc to this release, so an update arrives with the next release.
+  - Installing Bun no longer needs `unzip`: the getty-bun starter (from
+    agent-bun-runtime 0.3.0) unpacks Bun with the first usable of Info-ZIP
+    `unzip`, `bsdtar` and `python3` (with its `zipfile` module; Debian's
+    `python3-minimal` alone does not count). With none of them the install
+    stops before any download, with one `getty-bun: ` line naming the three.
+  - macOS (x64 and Apple silicon) is served by the starter, so agent-irc
+    should run there; it has not been tried on a Mac yet.
+
 1.0.0-rc.3     2026-12-05 17:47:01Z
   - Beta release candidate for the getty-next marketplace; 1.0.0 follows
     after the beta.

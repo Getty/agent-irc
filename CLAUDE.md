@@ -590,12 +590,14 @@ with a throttling local mirror:
   together at +30 s, leaving an empty staging dir and a stale `.installing`.
   No needs-auth cache: the next session starts and installs. Warm start ~40 ms.
 
-**macOS and Windows.** The starter in `bootstrap/` (getty-bun at
-`vars.bun_version = 1.4.5`) knows only `linux-x64`, `linux-x64-baseline` and
-`linux-aarch64` (glibc); on macOS or musl it exits 1 with `unsupported
-target`, so the plugin does not mirror there. macOS follows when getty-bun
-ships darwin targets (the merge of `getty-bun` waits for that, hub F5).
-Windows stays off (G4 (a)): under Claude Code `bin/agent-irc.exe` (mcpoff)
+**macOS and Windows.** The starter in `bootstrap/` (agent-bun-runtime,
+`vars.bun_version = 1.4.5`) knows `linux-x64`, `linux-x64-baseline`,
+`linux-aarch64` (glibc), `darwin-x64` and `darwin-aarch64`; on musl it exits 1
+with `unsupported target`, so the plugin does not mirror there. On macOS the
+starter installs Bun (it locks with the system's `perl` instead of `flock`)
+and nothing in the server or the Codex locator is Linux-specific, but no
+agent-irc run on a Mac has been made: the README says "should work, not
+tested". Windows stays off (G4 (a)): under Claude Code `bin/agent-irc.exe` (mcpoff)
 starts instead of the script and answers the hooks quietly; under Codex the
 `sh -c` command has no `sh` to run in and the server does not start.
 
@@ -632,7 +634,7 @@ never produced the evidence (noted why).
 | `ircs://` to a self-signed ircd | live 2026-09-08 against ergo's 6697: refused with verification on (clean failure, backoff retry), TLSv1.3 with `?insecure=1`, line delivered | not tested — same connection code, nothing harness-specific |
 | a moved config directory (`CLAUDE_CONFIG_DIR` / `CODEX_HOME`) | passed through to the MCP server: an isolated config dir with its own `settings.json` was the one the session used, live 2026-09-08 | **not** passed: the server started under an isolated `CODEX_HOME` resolved its own copy, and its config, out of `~/.codex` (2026-09-08, see trap above) |
 | inbound `read_messages` | live 2026-09-08: `listen` + `listen_from` in an isolated config, seven DMs from the allowed mask returned in order, the disallowed sender's never; the call itself shows in the mirror as `⚙ read_messages` | not tested — same code path, nothing harness-specific beyond the tool listing |
-| install from the published catalog | live 2026-09-08 in an isolated `CLAUDE_CONFIG_DIR`: `plugin marketplace add Getty/marketplace` + `plugin install agent-irc@getty`, then a real session produced session line, prompt, turn summary and QUIT in the channel | `codex plugin add agent-irc@getty` verified live 2026-09-06 |
+| install from the published catalog | live 2026-09-08 in an isolated `CLAUDE_CONFIG_DIR`: `plugin marketplace add` with the `getty` catalog (then by its GitHub short name) + `plugin install agent-irc@getty`, then a real session produced session line, prompt, turn summary and QUIT in the channel | `codex plugin add agent-irc@getty` verified live 2026-09-06 |
 
 ### The Bun port (K9, 2026-11-27)
 
