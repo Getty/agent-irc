@@ -4,8 +4,9 @@
 ported from Python to TypeScript on Bun 2026-11-27 (agent-developer k12)*
 
 This is the design record, not the manual: [README.md](../../../README.md)
-documents the plugin as it ships. Where a real harness disagreed with the
-design, the text is corrected inline below and marked
+and the pages under `docs/` it links document the plugin as it ships. Where
+a real harness disagreed with the design, the text is corrected inline below
+and marked
 **[corrected]**; what the move from Python to TypeScript on Bun changed is
 marked **[changed 2026-11-27, Bun port, agent-developer k12]**; every open question of §14 has since been answered live, and
 the answers -- with the traps that came with them -- live in
@@ -44,7 +45,7 @@ machine. The hooks did not change: the same `mcp_tool` hooks call the same
   **[corrected in 0.2.0]** Still nothing is *sent* to IRC and nothing wakes a
   session, but an opt-in `listen` collects DMs and mentions for the agent to
   fetch with a `read_messages` tool. The mirror stays one-way; the inbox is a
-  pull. See README's "Listening back" and `src/inbound.ts`.
+  pull. See `docs/configuration.md`, "Listening back", and `src/inbound.ts`.
 - No cost in currency. Token counts only; pricing tables are not maintained.
 - No SASL or NickServ. The ircd `PASS` password is the only authentication.
 - No channel keys (`JOIN #chan key`).
@@ -720,6 +721,6 @@ answer is the correction marked above -- neither harness delivers a usable
 - Python, one code base, standard library; not TypeScript plus Rust.
   **[changed 2026-11-27, Bun port, agent-developer k12]** TypeScript on the shared getty-bun runtime, still one
   code base and no runtime dependencies; the price is the first start, which
-  has to download Bun (README, "The first start").
+  has to download Bun (`docs/troubleshooting.md`, "The first start").
 - The session process is the plugin's MCP server, owned by the harness;
   hooks deliver via `mcp_tool`. Socket transport is plan B only.

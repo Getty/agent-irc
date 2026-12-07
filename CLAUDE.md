@@ -1,9 +1,10 @@
 # agent-irc — CLAUDE.md
 
 This is the **agent-irc** plugin, for Claude Code *and* Codex. It mirrors a
-session's activity into IRC. Product documentation is in [README.md](README.md);
-the design is `docs/superpowers/specs/2026-09-05-agent-irc-design.md`. This
-file is guidance for working on the plugin itself.
+session's activity into IRC. Product documentation is in [README.md](README.md)
+and the pages under `docs/` it links; the design is
+`docs/superpowers/specs/2026-09-05-agent-irc-design.md`. This file is guidance
+for working on the plugin itself.
 
 ## Shape
 
@@ -499,8 +500,8 @@ mirror variable never arrived), so under Codex the slot is always
 `spawn_agent` + `wait_agent` round trip: `codex exec` printed
 `UserPromptSubmit`, `PreToolUse`/`PostToolUse` twice (the two collab tool
 calls) and `Stop` — and no subagent hook at all. So the Codex limitations in
-the README are not a 0.153 artefact; they are unchanged in the next version's
-alpha.
+`docs/codex.md` are not a 0.153 artefact; they are unchanged in the next
+version's alpha.
 
 **In `-p` (print) mode Claude Code refuses the `SessionEnd` mcp_tool hook
 outright**, with `SessionEnd hook [plugin:agent-irc:irc/event] failed:
@@ -558,9 +559,9 @@ only the very first getty-bun start on a machine downloads (~51 MB for
 linux-x64), and two concurrent cold starts share one download (live
 2026-11-27). Locally, from a file mirror, a first start takes ~1.7 s and a
 warm one ~57 ms to exit (part A, 3.3d). From GitHub it may not fit: a session
-whose server is not up in time is **not mirrored** (G3 (b); README, "The
-first start"). What the harnesses do then, live 2026-11-27 in a temp `HOME`
-with a throttling local mirror:
+whose server is not up in time is **not mirrored** (G3 (b);
+`docs/troubleshooting.md`, "The first start"). What the harnesses do then,
+live 2026-11-27 in a temp `HOME` with a throttling local mirror:
 
 - *Claude Code 2.1.332:* connect timeout 30000 ms by default (debug log),
   `MCP_TIMEOUT` honoured (90000 let a 65 s install connect at 66.8 s). A 5 s
@@ -596,7 +597,7 @@ with a throttling local mirror:
 with `unsupported target`, so the plugin does not mirror there. On macOS the
 starter installs Bun (it locks with the system's `perl` instead of `flock`)
 and nothing in the server or the Codex locator is Linux-specific, but no
-agent-irc run on a Mac has been made: the README says "should work, not
+agent-irc run on a Mac has been made: `docs/install.md` says "should work, not
 tested". Windows stays off (G4 (a)): under Claude Code `bin/agent-irc.exe` (mcpoff)
 starts instead of the script and answers the hooks quietly; under Codex the
 `sh -c` command has no `sh` to run in and the server does not start.
