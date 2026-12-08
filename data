@@ -1,0 +1,23 @@
+---
+claimed_at: 2026-12-08T19:52:16Z
+claimed_by: agent-irc
+class: standard
+completed: 2026-12-08T19:52:22Z
+created: 2026-12-08T19:48:54Z
+id: 17
+priority: medium
+started: 2026-12-08T19:49:18Z
+status: done
+tags:
+- docs
+title: 'README.md: Durchgang gegen Code und Manifeste (Hub-Auftrag 2026-12-08)'
+updated: 2026-12-08T19:52:22Z
+---
+
+README pruefen: jede Aussage gegen Code/Manifeste, erste Bildschirmseite (was, fuer wen, Installation in einem Schritt, erster Gebrauch), Links/Anker, keine persoenlichen Daten. Schritte: worker (Text) -> reviewer -> release-manager (lokaler Commit, kein Push).
+
+2026-12-08 19:50 README pass done. One factual fix: 'first session does not mirror unless Bun 1.4.5 is already on the machine' -> 'may not mirror, unless another getty-bun plugin has already installed Bun 1.4.5' (a Bun on PATH does not count, only the slot ~/.getty/runtimes/bun/1.4.5, docs/install.md + docs/troubleshooting.md 'The first start'). Rest checked against src/config.ts (NAMESPACE agent-irc, LEVELS, settings.json/config.toml paths, ${VAR} expansion), src/events.ts glyphs, manifests: correct. All 12 relative links + anchor #the-first-start resolve. Check on Bun 1.4.5: typecheck 0, bun test 402 pass/5 skip/0 fail, bun run check 0, starters cmp equal.
+
+2026-12-08 19:51 Review (agent-irc-reviewer): APPROVE. Touched: README.md only (git status), OWNERS gives it to agent-irc-worker. Claim at README.md:41-43 matches docs/install.md:11-18 (shared slot ~/.getty/runtimes/bun/1.4.5, nothing downloaded if another getty-bun plugin put 1.4.5 there), docs/troubleshooting.md:3-27 and CLAUDE.md 'The first start installs'; anchor #the-first-start resolves to troubleshooting.md:3; all README links exist. Check on Bun 1.4.5 (temp HOME): bun install --frozen-lockfile 0, typecheck 0, bun run check 0 (dist matches), starters cmp equal + '# version 1.4.5', bun test 407 tests, 0 fail, 5 skip. No code touched, so the hook/stdout/tools-call/TOML rules are unaffected.
+
+2026-12-08 19:52 Committed 0276444 (README.md only, local, not pushed). No Changes entry: docs-only.
