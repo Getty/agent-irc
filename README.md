@@ -38,8 +38,9 @@ codex plugin marketplace add https://github.com/Getty/marketplace.git
 codex plugin add agent-irc@getty
 ```
 
-**The first session after installing does not mirror**, unless Bun 1.4.5 is
-already on the machine -- see [The first start](docs/troubleshooting.md#the-first-start).
+**The first session after installing may not mirror**, unless another
+getty-bun plugin has already installed Bun 1.4.5 for you -- see
+[The first start](docs/troubleshooting.md#the-first-start).
 
 ## First run
 
