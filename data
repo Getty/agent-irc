@@ -1,0 +1,34 @@
+---
+claimed_at: 2026-12-10T04:06:35Z
+claimed_by: agent-irc-worker
+class: standard
+completed: 2026-12-10T04:06:35Z
+created: 2026-12-09T14:09:12Z
+id: 18
+priority: low
+started: 2026-12-10T03:33:59Z
+status: done
+tags:
+- hooks
+- claude-code
+title: 'SessionEnd hook fails: the MCP server is already gone'
+updated: 2026-12-10T04:06:35Z
+---
+
+Seen in the agent-bun-runtime 0.3.3 integration test (2026-12-09), identical on main: with Claude Code 2.1.340 (-p, Linux and the Windows test machine) the SessionEnd mcp_tool hook reports "SessionEnd hook [plugin:agent-irc:irc/event] failed: MCP server ... is not connected": the host stops the MCP server before SessionEnd runs. Decide: drop SessionEnd from hooks/hooks.json, or document that the session end is seen by the server shutdown instead.
+
+Claude Code supports a SessionEnd matcher on the end reason (hooks reference via Context7: values clear, resume, logout, prompt_input_exit, other; bypass_permissions_disabled removed in 2.1.234; the guide's own example is matcher clear). The 2.1.341 binary is bytecode, its enum not readable as strings; 'claude plugin validate' on 2.1.341 accepts the file and lists 'SessionEnd clear|resume'. Chosen: matcher clear|resume (resume too: /resume also hands the running server a new session_id, src/server.ts rollover). Lost: the '■ session ended (<reason>)' PRIVMSG for logout/prompt_input_exit/other, if those ever reached a live server; the QUIT still carries 'session ended · summary'. Test first (manifests.test.ts, red then green). Live check pending.
+
+hooks/hooks.json SessionEnd gets matcher 'clear|resume' (documented SessionEnd matcher on reason; claude plugin validate 2.1.341 lists 'SessionEnd clear|resume'). Test first: tests/manifests.test.ts 'SessionEnd fires only for /clear and /resume' (red without the matcher, green with it). CLAUDE.md -p paragraph updated (2.1.340 wording, the matcher, what it gives up); spec event table notes the matcher. Check green (see k20). Pending: live check (-p no SessionEnd failure; /clear and /resume via pty still give the ■ line and rollover; interactive /exit compared with main).
+
+Step: worker done (matcher clear|resume, in review); next: live check with claude 2.1.341 (-p, pty /clear /resume /exit, main vs tree).
+
+Live check 2026-12-10, claude 2.1.341, haiku, Bun 1.4.5, fake ircd, isolated homes: -p on the tree: stderr empty, mirror complete; on HEAD: 'SessionEnd hook [plugin:agent-irc:irc/event] failed: MCP server ... is not connected'. pty: /clear -> '■ session ended (clear)' then new '▶ session', one JOIN; /resume (fresh process) -> '■ session ended (resume)' + rollover. /exit: tree and HEAD both only QUIT summary (HEAD debug: mcp_tool hook skipped, no MCP client context), so the matcher loses no visible line. Not tried: Ctrl-D, logout, other.
+
+2026-12-10 03:57 Live results recorded in CLAUDE.md: -p SessionEnd paragraph (replaces 'Not yet run live'), /clear rollover trap (2.1.341 /clear and /resume, one sentence on k21), new short table 'Claude Code 2.1.341 (k18, k20, 2026-12-10)'. bun test tests/manifests.test.ts 10 pass/0 fail, git diff --check clean. Docs only, no code change.
+
+Review (agent-irc-reviewer, 2026-12-10): PASS. hooks/hooks.json SessionEnd matcher 'clear|resume' matches the Claude Code hooks reference (SessionEnd matcher on reason: clear, resume, logout, prompt_input_exit, other; Context7, 2026-12-10); claude plugin validate 2.1.341 lists 'SessionEnd clear|resume' and passes; the group still passes ${reason}; no decision returned; hooks/codex.json untouched, still no SessionEnd; src/ unchanged, so the /clear rollover path is the same code (live re-run recorded by the worker). Red check: tests/manifests.test.ts on a temp copy with the matcher removed: 'SessionEnd fires only for /clear and /resume' fails (9 pass/1 fail), green in the tree. Full check green (see k20). Files hooks/, tests/, CLAUDE.md, docs/superpowers/specs/ are worker's in OWNERS. Nit, not blocking: CLAUDE.md:534 states 'Every other reason ends the process' as fact; only prompt_input_exit (/exit) was observed, logout and other are inferred (the paragraph's last sentence says they were not tried).
+
+2026-12-10 04:04 Review wording fixed: other SessionEnd reasons ending the process now marked seen live for prompt_input_exit only, inferred for logout/other.
+
+Committed in b5b892c
