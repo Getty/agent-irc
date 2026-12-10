@@ -1,0 +1,23 @@
+---
+claimed_at: 2026-12-10T06:47:12Z
+claimed_by: agent-irc
+class: standard
+completed: 2026-12-10T06:46:59Z
+created: 2026-12-10T06:31:22Z
+id: 23
+priority: high
+started: 2026-12-10T06:42:11Z
+status: done
+tags:
+- release
+title: Stamp 0.11.1
+updated: 2026-12-10T06:47:12Z
+---
+
+Brief 2026-12-10, part 2: release-manager stamps {{$NEXT}} as 0.11.1 (Changes timestamp, manifests, src/version.ts, dist/server.js) as for 0.11.0. Local commit only; no push, no tag (the hub session does that after CI). After the neutralization card is committed.
+
+2026-12-10 06:43 0.11.1 stamped, not committed: Changes line 0.11.1 2026-12-10 06:42:14Z (fresh NEXT above), src/version.ts, .codex-plugin/plugin.json, dist/server.js rebuilt on Bun 1.4.5. Check: typecheck 0; bun test twice 403 pass/5 skip/0 fail; bun run check matches; starters cmp equal. Entries: SessionEnd matcher clear|resume, getty-bun starter from agent-bun-runtime 0.3.3.
+
+2026-12-10 06:46 Review (agent-irc-reviewer): PASS. Files: Changes, src/version.ts, .codex-plugin/plugin.json, dist/server.js against HEAD ba6b082. Stamp matches ce628d6: fresh empty {{$NEXT}} on top, then blank line, '0.11.1    2026-12-10 06:42:14Z' (version padded to col 11 like 0.11.0), under it exactly the two entries HEAD had under {{$NEXT}} (SessionEnd clear|resume; starter from agent-bun-runtime 0.3.3). VERSION 0.11.1 in src/version.ts:3 and .codex-plugin/plugin.json:3, .claude-plugin/plugin.json has none; remaining 0.11.0 mentions are history (Changes line, spec, rules, skill tag example). dist/server.js differs from HEAD only at line 3153, the VERSION string. Check on Bun 1.4.5, temp HOME/caches: install --frozen-lockfile 0; typecheck 0; bun test twice 403 pass / 5 skip / 0 fail (29.7 s, 29.3 s; skips include the starter end-to-end suite, no mirror set; bin/bootstrap/.mcp untouched); bun run check: matches a fresh build; getty-bun.sh and .ps1 cmp equal to the render, '# version 1.4.5' present. Notes, non-blocking: (1) OWNERS gives dist/ to agent-irc-worker, yet the stamp rebuilds dist/server.js as the release manager (as in ce628d6); OWNERS or the release-manager's stamp list should name it, main's call. (2) The Changes time is the stamp time; the house rule is the UTC time of the release commit, so refresh it at commit if the gap matters (0.11.0 was 66 s early).
+
+2026-12-10 06:47 Committed as 02352f8; timestamp 06:42:14Z unchanged; not pushed, not tagged.
