@@ -162,4 +162,19 @@ describe("ManifestTests", () => {
     }
     expect(hooks.Notification![0]!.matcher).toBe("idle_prompt");
   });
+
+  test("SessionEnd fires only for /clear and /resume", () => {
+    // Those two hand the running server the next session (the rollover trap
+    // in CLAUDE.md). Every other reason ends the process, whose signal
+    // handler sends the summary; under -p the hook only failed with "MCP
+    // server ... is not connected" (claude 2.1.340). The reason values and
+    // the matcher on them: the Claude Code hooks reference, 2026-12-10.
+    const hooks: Hooks = load("hooks/hooks.json").hooks;
+    expect(hooks.SessionEnd!.map((group) => group.matcher)).toEqual(["clear|resume"]);
+    // Every other event fires unfiltered, apart from Notification's idle_prompt.
+    for (const [event, groups] of Object.entries(hooks)) {
+      if (event === "SessionEnd" || event === "Notification") continue;
+      expect([event, groups.map((group) => group.matcher)]).toEqual([event, [undefined]]);
+    }
+  });
 });

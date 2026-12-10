@@ -383,7 +383,7 @@ Events subscribed:
 
 | Claude Code | Codex |
 |---|---|
-| UserPromptSubmit, PreToolUse, PostToolUse, PostToolUseFailure, SubagentStart, SubagentStop, Stop, StopFailure, PermissionRequest, Notification (matcher `idle_prompt`), PostCompact, PostModelSwitch, SessionEnd | UserPromptSubmit, PreToolUse, PostToolUse, SubagentStart, SubagentStop, Stop, Interrupt, PermissionRequest, PostCompact, SessionEnd |
+| UserPromptSubmit, PreToolUse, PostToolUse, PostToolUseFailure, SubagentStart, SubagentStop, Stop, StopFailure, PermissionRequest, Notification (matcher `idle_prompt`), PostCompact, PostModelSwitch, SessionEnd (matcher `clear\|resume`, 2026-12-10) | UserPromptSubmit, PreToolUse, PostToolUse, SubagentStart, SubagentStop, Stop, Interrupt, PermissionRequest, PostCompact, SessionEnd |
 
 Each harness ignores event names it does not know, so one file can carry
 both lists. The hook returns no decision on any event; `Stop`,

@@ -89,5 +89,8 @@ Recorded in `CLAUDE.md`'s verification table, one row per item, with harness ver
   `\x1b[B` before `\r`; its text arrives with spaces stripped, so match on `trust`.
 - Evidence comes from the ircd's side: `bun tests/run_fakeirc.ts` prints every line, or a
   second IRC client joins the channel as a witness.
-- `codex exec` needs `--dangerously-bypass-hook-trust`; `-p` mode refuses the `SessionEnd`
-  hook with a harmless error (`CLAUDE.md`).
+- `codex exec` runs untrusted hooks only with `--dangerously-bypass-hook-trust`; trust can also
+  be granted headless through `codex app-server` (`hooks/list` → `currentHash`,
+  `config/batchWrite` → `hooks.state.<key>.trusted_hash`; reported on 0.153.4, not re-run here).
+- The `SessionEnd` hook fires only for `/clear` and `/resume` (`matcher` in `hooks/hooks.json`):
+  anywhere else the server is already gone and the hook could only fail (`CLAUDE.md`).

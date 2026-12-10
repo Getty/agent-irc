@@ -274,8 +274,14 @@ both markers are looked for under `CLAUDE_CONFIG_DIR` / `CODEX_HOME` first
 (see the moved-config-directory trap below). Otherwise a cloned repo could point `full`-level prompts at its own server.
 
 **Codex hooks need trust too.** Until the user accepts the hook trust prompt,
-hooks are skipped silently. `codex exec` needs
-`--dangerously-bypass-hook-trust`.
+hooks are skipped silently. `codex exec` runs untrusted hooks only with
+`--dangerously-bypass-hook-trust`, but the trust itself can be granted
+without the TUI: through `codex app-server`, `hooks/list` gives each hook's
+`currentHash` and `config/batchWrite` sets `hooks.state.<key>.trusted_hash`
+to it, the same entry `/hooks` writes; `codex exec` then runs the hooks
+without the flag (codex-cli 0.153.4, isolated `CODEX_HOME`, the
+agent-bun-runtime 0.3.3 integration test, 2026-12-09; reported from there,
+not re-run in this repository).
 
 **Claude Code auto-loads `hooks/hooks.json`; don't also declare it.** Declaring
 `"hooks": "./hooks/hooks.json"` in `.claude-plugin/plugin.json` points at the
@@ -306,8 +312,13 @@ directory: the channel showed `▶ session 47926732 …`, the turn, then
 one IRC connection throughout. One `/clear` therefore exercises both paths in
 `App.handle`, in that order: the `SessionEnd` for the id it is running, then
 the rollover on a `UserPromptSubmit` carrying an id it has never seen.
-Not re-run on the Bun port; the oracle runs of the port (Rules, above) cover
-the rollover sequence against the fake ircd.
+Re-run on the Bun port with the `SessionEnd` matcher (`claude` 2.1.341, live
+2026-12-10, pty, fake ircd): `/clear` gave `■ session ended (clear) · …`,
+then `▶ session <new id>`, one JOIN throughout; `/resume` to another session
+works the same way (`■ session ended (resume) · …`, then `▶ session <that
+id>` and its turn). Seen once and not yet explained: `/resume` back to a
+session the same process had retired through `/clear` was not mirrored at
+all (cause not confirmed, likely `route()`'s `retired` check; k21).
 
 **`Interrupt` is Codex's hook event, not Claude Code's.** `claude plugin
 validate` answers a shared hooks file that declares it with
@@ -508,11 +519,33 @@ outright**, with `SessionEnd hook [plugin:agent-irc:irc/event] failed:
 mcp_tool hooks are not available for the 'SessionEnd' hook event (no MCP
 client context)` on stderr (2.1.263, live 2026-09-08); 2.1.332 words it
 `SessionEnd hook … failed: MCP server … is not connected` (live 2026-11-27,
-Bun port). Nothing is lost — the
-closing summary comes from the signal handler either way — and the entry has
+Bun port), and 2.1.340 the same (`SessionEnd hook
+[plugin:agent-irc:irc/event] failed: MCP server … is not connected`, the
+agent-bun-runtime 0.3.3 integration test, 2026-12-09, Linux and Windows): the
+host stops the server before `SessionEnd` runs. Nothing is lost — the
+closing summary comes from the signal handler either way — but the entry has
 to stay, because in an *interactive* session `/clear` does deliver
-`SessionEnd` to the running process (see the rollover trap above). It is
-noise in headless runs only.
+`SessionEnd` to the running process (see the rollover trap above). So since
+2026-12-10 it carries `"matcher": "clear|resume"`: Claude Code matches a
+`SessionEnd` group on the end reason (`clear`, `resume`, `logout`,
+`prompt_input_exit`, `other`; the hooks reference, and `claude plugin
+validate` on 2.1.341 lists the entry as `SessionEnd clear|resume`), and
+`/clear` and `/resume` are the two that hand the running server the next
+session. The other reasons are taken to end the process, whose signal
+handler sends the summary in the `QUIT` -- seen live for
+`prompt_input_exit` (`/exit`, below), inferred for `logout` and `other`;
+the `■ session ended (<reason>)` line such a reason would produce on a
+still-connected server is what the matcher gives up (`tests/manifests.test.ts`, "SessionEnd fires only for /clear and
+/resume"). Live 2026-12-10 (`claude` 2.1.341, fake ircd): with the matcher
+a `-p` run's stderr is empty, while HEAD without it still logs `SessionEnd
+hook [plugin:agent-irc:irc/event] failed: MCP server
+"plugin:agent-irc:irc" is not connected`; and an interactive `/exit` gave
+only the `QUIT :session ended · …` summary with and without the matcher, no
+`■` line (without it the debug log says `mcp_tool hook skipped — mcp_tool
+hooks are not available for the 'SessionEnd' hook event (no MCP client
+context)`), so on 2.1.341 a `prompt_input_exit` never reached a live server
+and the matcher drops no visible line there. Ctrl-D, `logout` and `other`
+were not tried.
 
 ## The starter and Bun
 
@@ -545,11 +578,16 @@ that would inject code. This repository's `bunfig.toml` is development-only
 for the same reason: the shipped server never reads it.
 
 **The curl guard.** The download runs `curl -q -fsS -L --connect-timeout 30
---speed-limit 1024 --speed-time 60` (`wget -T 60` without curl): a
-connection that cannot be made in 30 s, or that stays below 1 KB/s for 60 s,
-fails the install with the fetcher's exit code (28 for curl's stall). Under
-Claude Code that shows as a server exiting during `initialize`, which Claude
-Code restarts once (live 2026-11-27).
+--speed-limit 1024 --speed-time 60` (`wget --no-config -nv -T 60` without
+curl): a connection that cannot be made in 30 s, or that stays below 1 KB/s
+for 60 s, fails the install, exit 1, the `getty-bun:` line naming the
+fetcher's exit code (28 for curl's stall). Under Claude Code that shows as a
+server exiting during `initialize`, which Claude Code restarts once (live
+2026-11-27). Every starter from agent-bun-runtime v0.2.0 on resumes a
+stopped download from the partial file in `.downloads/1.4.5/<target>/` at
+the next start; from v0.3.1 on it also ends every install at its start plus
+`GETTY_BUN_LOCK_WAIT` plus 270 s (`curl --max-time`) (both checked against
+the release tags' `bootstrap/getty-bun.sh`, 2026-12-10).
 
 **The first start installs, and both harnesses give it about 30 s.** The
 slot is per user and shared by every getty-bun plugin
@@ -576,7 +614,21 @@ live 2026-11-27 in a temp `HOME` with a throttling local mirror:
   ~0.1 s later and SIGKILL ~0.5 s later; the SIGKILL kills the starter's `sh`
   before its trap runs, the orphaned curl finishes, and the 51 MB
   `archive.zip` plus a stale `.installing` stay in `.staging/<id>/` -- no
-  later successful install sweeps them. There is no reconnect within the
+  later successful install sweeps them (the starter of that run, before
+  agent-bun-runtime v0.2.0. From v0.2.0 on the download goes to
+  `.downloads/1.4.5/<target>/`, where it stays for the next start to resume,
+  and a watchdog stops it about a second after the starter is killed; from
+  v0.3.1 on the watchdog also removes that install's stage; from v0.3.3 on
+  the next holder of the install lock removes the target's whole
+  `.staging/1.4.5/<target>/`, while stages of any starter before v0.3.3,
+  `.staging/<id>/`, are kept -- checked against the release tags
+  2026-12-10; a killed install
+  and the watchdog were not run against a harness. What was run live, the
+  same day with `claude` 2.1.341 and a file mirror, is a clean cold install
+  through the 0.3.3 starter: afterwards `.downloads/1.4.5/<target>/` and
+  `.staging/1.4.5/<target>/` were empty, no `.installing`, the install lock
+  and the slot's `bin/bun` and `receipt.json` in place). There is no
+  reconnect within the
   session (the server installed by hand 20 s after the timeout: no reconnect
   within 51 s). And after a timeout Claude Code writes
   `mcp-needs-auth-cache.json` and does not start the server in new sessions
@@ -587,12 +639,18 @@ live 2026-11-27 in a temp `HOME` with a throttling local mirror:
   connected at 16.8 s. `startup_timeout_sec` works only on a user-level
   `[mcp_servers.irc]` that repeats the plugin's command (`= 60` let a 45 s
   install connect at 46.9 s); `-c mcp_servers.irc.startup_timeout_sec=60`
-  alone is rejected (no command). On giving up Codex kills starter and curl
-  together at +30 s, leaving an empty staging dir and a stale `.installing`.
+  alone is rejected (no command). As under Claude Code a prompt that comes
+  before the server is up is lost: with codex-cli 0.153.4 and no Bun
+  installed yet, the session's first prompt was not mirrored (the async
+  `UserPromptSubmit` hook ran before the server was installed; the
+  agent-bun-runtime 0.3.3 integration test, 2026-12-09, not re-run here).
+  On giving up Codex kills starter and curl
+  together at +30 s, leaving an empty staging dir and a stale `.installing`
+  (the 0.3.3 starter's next install removes such a stage, as above).
   No needs-auth cache: the next session starts and installs. Warm start ~40 ms.
 
-**macOS and Windows.** The starter in `bootstrap/` (agent-bun-runtime,
-`vars.bun_version = 1.4.5`) knows `linux-x64`, `linux-x64-baseline`,
+**macOS and Windows.** The starter in `bootstrap/` (agent-bun-runtime
+v0.3.3, `vars.bun_version = 1.4.5`) knows `linux-x64`, `linux-x64-baseline`,
 `linux-aarch64` (glibc), `darwin-x64` and `darwin-aarch64`; on musl it exits 1
 with `unsupported target`, so the plugin does not mirror there. On macOS the
 starter installs Bun (it locks with the system's `perl` instead of `flock`)
@@ -661,6 +719,21 @@ notification, `/clear` on the Bun port, anything on macOS or Windows.
 | SIGINT then SIGTERM 0.1 s apart through `bin/agent-irc` → starter → Bun | exactly one `QUIT` | session end: `signal 15, shutting down` |
 | `-p` `SessionEnd` | `SessionEnd hook … failed: MCP server … is not connected` (2.1.263 said `mcp_tool hooks are not available …`) | n/a, no `SessionEnd` hook |
 | `GETTY_HOME` / `GETTY_BUN_MIRROR` reach the server | not separately recorded | **no**: one run fetched Bun from github.com because of it |
+
+### Claude Code 2.1.341 (k18, k20, 2026-12-10)
+
+The agent-bun-runtime 0.3.3 starter and the `SessionEnd` matcher, working
+tree against HEAD. `claude` 2.1.341 with haiku, Bun 1.4.5 (slot
+`linux-x64-baseline`), the fake ircd, isolated `HOME`, `CLAUDE_CONFIG_DIR`
+and `GETTY_HOME`, a file mirror. Codex not run.
+
+| Item | Claude Code 2.1.341 |
+|---|---|
+| cold install through the 0.3.3 starter | connected 4.5 s after start, install included; `.downloads/` and `.staging/` of the target empty afterwards, no `.installing` (a killed install and the watchdog not exercised) |
+| `-p` with one `Bash` call | `▶ session`, the prompt, `⚙ Bash`, `⇄ model`, `✔ turn`, exactly one `QUIT`; stderr empty |
+| `-p` `SessionEnd` | with the matcher: no failure; HEAD without it: `SessionEnd hook … failed: MCP server … is not connected` |
+| `/clear`, `/resume` (pty) | `■ session ended (clear)` / `(resume)`, then the new `▶ session`, one JOIN; `/resume` back to a session retired by `/clear` not mirrored (seen once, k21) |
+| `/exit` (pty) | tree and HEAD alike: only the `QUIT` summary, no `■` line; HEAD: `mcp_tool hook skipped — … (no MCP client context)` |
 
 ## The agent team
 

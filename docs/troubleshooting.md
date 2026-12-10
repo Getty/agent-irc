@@ -17,14 +17,20 @@ fast one it may be:
   up was not mirrored at all in the measurement -- even where the install
   itself took only 15 s. If the start takes longer than 30 s, Claude Code gives
   up for this session (it does not retry), and for about the next 15 minutes
-  new sessions do not even try to start the server. Giving up does not stop
-  the download: Claude Code kills the starter before it can clean up, the
-  download carries on by itself and finishes, and the whole archive (about
-  51 MB, `archive.zip`) stays behind with a stale `.installing` marker in
-  `~/.getty/runtimes/bun/.staging/<id>/`. A later successful install does not
-  remove it; that directory is safe to delete.
+  new sessions do not even try to start the server. Claude Code kills the
+  starter before it can clean up; the starter's watchdog then stops the
+  download within about a second, and the next start resumes it from the
+  partial file in `~/.getty/runtimes/bun/.downloads/`. The next install also
+  removes what a killed one left in `~/.getty/runtimes/bun/.staging/1.4.5/`.
+  (This is what the starter does by its source; the measurement was made with
+  an older starter, whose download carried on by itself and left the whole
+  archive, about 51 MB, in `~/.getty/runtimes/bun/.staging/<id>/`. A
+  `.staging/<id>/` directory from an older starter is not removed by a later
+  install and is safe to delete.)
 - **Codex** waits 30 s for the handshake (measured with 0.148.0); the next
-  session simply tries again.
+  session simply tries again. Here too a prompt that comes before the server
+  is up is not mirrored: with Codex 0.153.4 and no Bun installed yet, the
+  session's first prompt was missing from the channel.
 
 Once Bun is in the slot, the server starts in about a tenth of a second and
 every session after that mirrors normally. To get past the first start

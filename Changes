@@ -1,6 +1,10 @@
 Revision history for agent-irc
 
 {{$NEXT}}
+  - Claude Code no longer reports a failed SessionEnd hook at the end of a
+    `-p` or headless session: the hook now fires only for /clear and
+    /resume, the two cases where the running server is still there.
+  - The getty-bun starter is the one from agent-bun-runtime 0.3.3.
 
 0.11.0    2026-12-06 06:55:01Z
   - Install from the getty marketplace by its https address, no GitHub
