@@ -101,8 +101,8 @@ describe("IsupportTests", () => {
   test("test_payload_limit_shrinks_with_the_mask_and_the_channel", () => {
     const c = conn();
     const before = c.payloadLimit("#a");
-    c.mask = "agent-irc-1!~getty@10.20.23.1";
-    expect(c.payloadLimit("#a")).toBe(512 - ":agent-irc-1!~getty@10.20.23.1 PRIVMSG #a :".length - 2);
+    c.mask = "agent-irc-1!~user@192.0.2.1";
+    expect(c.payloadLimit("#a")).toBe(512 - ":agent-irc-1!~user@192.0.2.1 PRIVMSG #a :".length - 2);
     expect(c.payloadLimit("#a")).toBeGreaterThan(before); // the guess is the pessimistic one
     expect(c.payloadLimit("#a") - c.payloadLimit("#agents")).toBe("gents".length);
   });

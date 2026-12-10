@@ -270,7 +270,7 @@ following the same rule the harnesses apply to their own project settings:
 it there along with the rest), `$CODEX_HOME/config.toml` when the variable is
 set.
 
-Both markers were verified to be inherited from ancestors (`/home/getty/dev`
+Both markers were verified to be inherited from ancestors (`/home/user/dev`
 covers its subdirectories). Untrusted: project and local files are ignored,
 one log line on stderr says so. Unreadable marker file: treated as untrusted.
 

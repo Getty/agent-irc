@@ -37,7 +37,7 @@ From `CLAUDE.md` "Shape" and `git ls-files`:
 
 ## The check
 
-On the pinned Bun 1.4.5 (on agent-lab: `~/dev/agent-bun-runtime/.dev/harness/bun`, linked as
+On the pinned Bun 1.4.5 (on the development host: `~/dev/agent-bun-runtime/.dev/harness/bun`, linked as
 `bun` into a temp bin dir; no Node needed, `bunfig.toml` runs `tsc` on Bun), with a temp `HOME`,
 `XDG_CACHE_HOME` and `BUN_INSTALL_CACHE_DIR`:
 

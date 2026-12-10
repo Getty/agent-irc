@@ -339,8 +339,8 @@ bare form. Changed and verified live the same day: a session in a throwaway
 directory started the server and produced the whole run in IRC.
 
 **`ircs://` to an ircd with a self-signed certificate needs `?insecure=1`.**
-Live 2026-09-08 against ergo's 6697 on `irc.cihq`: with verification on the
-connection fails cleanly and retries with backoff
+Live 2026-09-08 against ergo's 6697 on the test ircd host: with verification on
+the connection fails cleanly and retries with backoff
 (`[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed
 certificate`), which is the behaviour to want; with `?insecure=1` it registers
 over TLSv1.3 (`TLS_AES_128_GCM_SHA256`), joins, delivers its line and quits.

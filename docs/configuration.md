@@ -72,7 +72,7 @@ by field:
 
 ```
 <agent-irc-1> ⚙ Write 0.3s: src/events.ts [+812 lines]
-<agent-irc-1>   file_path: /home/getty/dev/agent-irc/src/events.ts
+<agent-irc-1>   file_path: /home/user/dev/agent-irc/src/events.ts
 <agent-irc-1>   content:
 <agent-irc-1>     // Turn hook events into IRC lines (spec §8).
 <agent-irc-1>     …
