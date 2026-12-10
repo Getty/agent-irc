@@ -1,0 +1,34 @@
+---
+claimed_at: 2026-12-10T04:06:23Z
+claimed_by: agent-irc-worker
+class: standard
+completed: 2026-12-10T04:06:23Z
+created: 2026-12-10T03:33:31Z
+id: 20
+priority: medium
+started: 2026-12-10T03:33:53Z
+status: done
+tags:
+- getty-bun
+- bootstrap
+title: Move to agent-bun-runtime 0.3.3
+updated: 2026-12-10T04:06:23Z
+---
+
+Consumer switch to agent-bun-runtime v0.3.3 (brief 2026-12-10-consumer-0.3.3 in the agent-developer hub). agent-irc has no SDK dependency (own MCP server), so no package.json/bun.lock change for the SDK. Steps: skilletor source agent-bun-runtime ref v0.3.0 -> v0.3.3 and project sync (main, done); copy the new render to bootstrap/getty-bun.sh and .ps1 byte-equal; fix the version drift (tests/build.test.ts test name and comment, tests/fixtures/README.md, CLAUDE.md where they name v0.3.0); dist/server.js rebuild check; the check incl. tests/starter.test.ts with a mirror; one hook run under real claude -p (haiku) in isolated HOME/CLAUDE_CONFIG_DIR/GETTY_HOME. Together with k18 and k19.
+
+Step: main moved the skilletor ref to v0.3.3 and synced; worker: starters, drift, check.
+
+Starters copied from the v0.3.3 render, cmp equal both, '# version 1.4.5' holds; no .cmd shipped (render has one, unchanged, not copied). Requirement schema copy still byte-equal to the v0.3.3 skill asset. Drift: tests/build.test.ts name+comment, tests/fixtures/README.md -> v0.3.3. tests/codex_bootstrap.test.ts '0.3.0' is an agent-irc plugin-cache dir name, left. Found: CLAUDE.md and docs/troubleshooting.md describe the starter of 2026-11-27 (archive in .staging/<id>/, orphaned curl, nothing swept); since 0.2.1 the download goes to .downloads/ and resumes, and 0.3.3 adds a watchdog and per-target staging swept by the next lock holder. Updating those notes as source-checked, not live.
+
+Worker part done: bootstrap/getty-bun.sh/.ps1 = v0.3.3 render (cmp both ok, '# version 1.4.5' ok); drift fixed in tests/build.test.ts, tests/fixtures/README.md, CLAUDE.md (macOS/Windows paragraph names v0.3.3); CLAUDE.md curl guard (wget --no-config -nv, install time limit, resume from .downloads) and the leftover notes in CLAUDE.md + docs/troubleshooting.md corrected for the 0.3.3 starter (watchdog, per-target staging swept by the next lock holder), marked source-checked, not live. dist/server.js unchanged. Check on Bun 1.4.5, temp HOME/XDG_CACHE_HOME/BUN_INSTALL_CACHE_DIR: typecheck 0; bun test 403 pass/5 skip/0 fail twice; bun run check ok; starters cmp ok; tests/starter.test.ts with a file:// copy of abr .dev/fixtures 3 pass/0 fail. mcpoff zig check skipped (no zig). Pending: the claude -p hook run (live-check).
+
+Live check 2026-12-10, claude 2.1.341, haiku: cold GETTY_HOME installed via the v0.3.3 starter (file mirror, linux-x64-baseline, connected 4.5 s incl. install); -p with one Bash call mirrored session, prompt, tool, model, turn, exactly one QUIT; afterwards .downloads/ and .staging/1.4.5/<target>/ empty, no .installing.
+
+2026-12-10 03:57 Live results recorded in CLAUDE.md: watchdog paragraph now says the clean cold install was run live (downloads/staging empty, no .installing), killed install/watchdog still source-checked only; same 2.1.341 table row. Docs only.
+
+Review (agent-irc-reviewer, 2026-12-10): PASS. Check run by the reviewer on Bun 1.4.5, temp HOME/XDG_CACHE_HOME/BUN_INSTALL_CACHE_DIR: bun install --frozen-lockfile 0; typecheck 0; bun test twice 403 pass/5 skip/0 fail; bun run check ok (dist/server.js unchanged); cmp bootstrap/getty-bun.sh and .ps1 against the render ok, '# version 1.4.5' ok; tests/starter.test.ts with AGENT_IRC_BUN_MIRROR=file:// copy of abr .dev/fixtures 3 pass/0 fail. Render is v0.3.3: skilletor lock git:0199e1b = tag v0.3.3, starters equal the v0.3.3 .njk templates except the pin block; HEAD's starters equal the v0.3.0 templates the same way. claude plugin validate (2.1.341) passes. Files: .claude/skilletor.json (main), bootstrap/, tests/build.test.ts, tests/fixtures/README.md, CLAUDE.md, docs/troubleshooting.md (worker): all within OWNERS. Nit, not blocking: CLAUDE.md:585-589 attributes the .downloads resume to 'agent-bun-runtime 0.3.1 on'; resume is in every starter since v0.2.0 (tags read), only the install time limit is 0.3.1.
+
+2026-12-10 04:04 Review wording fixed in CLAUDE.md: .downloads resume + watchdog since agent-bun-runtime v0.2.0, --max-time and watchdog stage removal since v0.3.1, per-target staging sweep since v0.3.3 (checked against the tags' bootstrap/getty-bun.sh); 2026-11-27 run's starter = pre-v0.2.0 (repo went 17f9977 -> v0.2.1).
+
+Committed in b5b892c
