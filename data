@@ -1,0 +1,28 @@
+---
+claimed_at: 2026-12-10T06:42:29Z
+claimed_by: agent-irc-worker
+class: standard
+completed: 2026-12-10T06:42:23Z
+created: 2026-12-10T06:31:16Z
+id: 22
+priority: high
+started: 2026-12-10T06:31:46Z
+status: done
+tags:
+- privacy
+- docs
+title: Neutralize host names, personal paths and private IPs
+updated: 2026-12-10T06:42:29Z
+---
+
+Brief 2026-12-10 (Rechnernamen und Release), part 1. Hub rule: no host names, users, IPs or personal paths in code, tests, docs, cards or commits. Hits at b5b892c (24 lines, 6 files): personal home paths and a Claude Code project-folder name in docs/configuration.md, the 2026-09-05 plan and the spec; an internal ircd host name in CLAUDE.md (ircs trap); a host name in the agent-irc-core skill (the check); a private IP in tests/irc_helpers.test.ts. Replace: /home/user/..., -home-user-..., hosts by role, IPs from 192.0.2.0/24. git grep afterwards: 0 hits. Check green. Git history is not rewritten.
+
+Step: worker replaces the hits in docs/, CLAUDE.md, tests/ (main did the agent-irc-core skill line, .claude/ is main's).
+
+2026-12-10 06:34 Replaced: home paths -> /home/user/... and the project-folder name -> -home-user-... (2026-09-05 plan, 18 lines; docs/configuration.md example; spec 5.5); the ircd host in the CLAUDE.md ircs trap -> 'the test ircd host' (verification table row named no host, unchanged); tests/irc_helpers.test.ts mask -> agent-irc-1!~user@192.0.2.1 (RFC 5737). Brief's git grep: 0 lines. No src/ change.
+
+2026-12-10 06:34 Done, 5 files, 24 lines (+24/-24, .claude/ is main's). Check on Bun 1.4.5, temp HOME: typecheck exit 0; bun test twice 403 pass / 5 skip / 0 fail (skips are the conditional ones: starter end-to-end without a mirror, IPv6, build.test.ts render/schema guards); bun run check: dist/server.js matches a fresh build; both starters cmp equal to the render, pin line present. Brief's grep: 0 lines; no other maintainer-network host name found. Not committed.
+
+2026-12-10 06:40 Review (agent-irc-reviewer): PASS. Files: .claude/skills/agent-irc-core/SKILL.md, CLAUDE.md, docs/configuration.md, docs/superpowers/plans/2026-09-05-agent-irc.md, docs/superpowers/specs/2026-09-05-agent-irc-design.md, tests/irc_helpers.test.ts; every hunk a pure neutralization, sentences and test meaning intact (the new mask is still shorter than the 76-byte guess). OWNERS: docs/, CLAUDE.md, tests/ worker; .claude/ main. Brief's git grep: 0 lines; no other private IP, host or personal home path in tracked files. Check on Bun 1.4.5, temp HOME/XDG_CACHE_HOME/BUN_INSTALL_CACHE_DIR: install --frozen-lockfile ok, typecheck exit 0; bun test twice 403 pass / 5 skip / 0 fail (29.0 s each); bun run check: dist/server.js matches a fresh build; both starters cmp equal to the render, pin line present. Also found (outside the diff, for main): the bodies of k3-k15 still name the maintainer's home-relative brief path (tilde, a private brief directory and a German file name); the brief's pattern does not catch it.
+
+2026-12-10 06:42 Committed as ba6b082; no Changes entry (not user-visible).
