@@ -1,0 +1,26 @@
+---
+claimed_at: 2026-12-10T04:06:48Z
+claimed_by: agent-irc-worker
+class: standard
+completed: 2026-12-10T04:06:48Z
+created: 2026-12-09T14:09:16Z
+id: 19
+priority: low
+started: 2026-12-10T03:34:05Z
+status: done
+tags:
+- docs
+- codex
+title: 'CLAUDE.md: codex exec can trust hooks without --dangerously-bypass-hook-trust'
+updated: 2026-12-10T04:06:48Z
+---
+
+From the agent-bun-runtime 0.3.3 integration test with codex-cli 0.153.4 (isolated CODEX_HOME): trust can be granted non-interactively through codex app-server (hooks/list gives currentHash, config/batchWrite sets hooks.state.<key>.trusted_hash, the entry /hooks writes). CLAUDE.md says codex exec needs --dangerously-bypass-hook-trust. Also seen on a cold GETTY_HOME: the first prompt was not mirrored (async UserPromptSubmit before the server was installed), consistent with the README note on the first start; not compared against main (it needs a second real download).
+
+CLAUDE.md 'Codex hooks need trust too' rewritten: exec runs untrusted hooks only with --dangerously-bypass-hook-trust, but trust can be granted headless via codex app-server (hooks/list currentHash, config/batchWrite hooks.state.<key>.trusted_hash), marked as reported from the abr 0.3.3 integration test, not re-run here. Verification-table row (2026-09-05) left as history; spec §14 q4 is the original open-question list, left. First-start note: docs/troubleshooting.md Codex bullet and CLAUDE.md Codex bullet now say a prompt before the server is up is lost under Codex too (0.153.4, cold slot, first prompt missing).
+
+CLAUDE.md 'Codex hooks need trust too' corrected: exec needs --dangerously-bypass-hook-trust only for untrusted hooks; trust can be granted headless via codex app-server (hooks/list currentHash, config/batchWrite hooks.state.<key>.trusted_hash), marked as reported from the abr 0.3.3 integration test, not re-run here. Cold-slot Codex first prompt lost: added to docs/troubleshooting.md (Codex bullet) and CLAUDE.md (Codex first-start bullet). Historical rows (verification table 2026-09-05, spec §14 q4, plans/) left. Check green (see k20).
+
+Review (agent-irc-reviewer, 2026-12-10): PASS. CLAUDE.md 'Codex hooks need trust too' and the agent-irc-core SKILL.md bullet (main) are marked as reported from the abr 0.3.3 integration test, codex-cli 0.153.4, not re-run here; the Codex cold-start first-prompt loss in CLAUDE.md is marked the same, docs/troubleshooting.md states it for users. No host names, user names or home paths in the diff (only the documented ~/.getty default paths). Full check green (see k20); files within OWNERS (CLAUDE.md, docs/ worker; .claude/ main).
+
+Committed in b5b892c
