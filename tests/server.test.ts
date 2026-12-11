@@ -289,6 +289,31 @@ describe("AppTests", () => {
     expect(FakeConnection.instances[0]!.quit).toContain("1 turns");
   });
 
+  test("a prompt for a retired session resumes it", async () => {
+    // A, /clear, B, /resume back to A: the prompt is the proof A lives again
+    // (k21); a late Stop for B afterwards is still ignored.
+    const t1 = join(tmp, "s1.jsonl");
+    const t2 = join(tmp, "s2.jsonl");
+    const { app } = await runApp([
+      rpc(1, "initialize", { clientInfo: { name: "claude-code" } }),
+      call(2, { event: "UserPromptSubmit", session_id: "s1", cwd, transcript_path: t1, prompt: "one" }),
+      call(3, { event: "SessionEnd", session_id: "s1", reason: "clear" }),
+      call(4, { event: "UserPromptSubmit", session_id: "s2", cwd, transcript_path: t2, prompt: "two" }),
+      call(5, { event: "SessionEnd", session_id: "s2", reason: "resume" }),
+      call(6, { event: "UserPromptSubmit", session_id: "s1", cwd, transcript_path: t1, prompt: "back again" }),
+      call(7, { event: "Stop", session_id: "s2", transcript_path: t2 }),
+    ]);
+    expect(app.session!.sessionId).toBe("s1");
+    expect(FakeConnection.instances).toHaveLength(1);
+    const msgs = FakeConnection.instances[0]!.messages;
+    const starts = msgs.filter((m) => m.startsWith("▶ session"));
+    expect(starts.map((m) => m.split(" ")[2])).toEqual(["s1", "s2", "s1"]);
+    expect(msgs.some((m) => m.includes("back again"))).toBe(true);
+    // The two SessionEnds hit the running session; the late Stop for s2 adds nothing.
+    expect(msgs.filter((m) => m.startsWith("■")).map((m) => m.split(" ")[3])).toEqual(["(clear)", "(resume)"]);
+    expect(msgs.filter((m) => m.startsWith("✔ turn"))).toEqual([]);
+  });
+
   test("foreign id tool events stay with the running session", async () => {
     const t1 = join(tmp, "s1.jsonl");
     const { app } = await runApp([

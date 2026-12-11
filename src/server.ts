@@ -221,6 +221,11 @@ export class App {
     const current = this.session !== null ? this.session.sessionId : null;
     if (current !== null && usableSessionId(sessionId) && py.str(sessionId) !== current) {
       const kind = get(ev, "event");
+      if (kind === "UserPromptSubmit" && this.retired.has(py.str(sessionId))) {
+        // A prompt is the proof that a retired session lives again (/resume
+        // back to it after a /clear): take it up like any new id below.
+        this.retired.delete(py.str(sessionId));
+      }
       if (this.retired.has(py.str(sessionId)) || kind === "SessionEnd") {
         // Async hooks keep no order: a trailing Stop or SessionEnd for a
         // session this process already replaced, or a SessionEnd for an id

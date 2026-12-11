@@ -316,9 +316,15 @@ Re-run on the Bun port with the `SessionEnd` matcher (`claude` 2.1.341, live
 2026-12-10, pty, fake ircd): `/clear` gave `■ session ended (clear) · …`,
 then `▶ session <new id>`, one JOIN throughout; `/resume` to another session
 works the same way (`■ session ended (resume) · …`, then `▶ session <that
-id>` and its turn). Seen once and not yet explained: `/resume` back to a
-session the same process had retired through `/clear` was not mirrored at
-all (cause not confirmed, likely `route()`'s `retired` check; k21).
+id>` and its turn). `/resume` back to a session the same process had
+retired through `/clear` was not mirrored at all (live, once, 2026-12-10):
+`route()` dropped every event of an id in `retired`, a prompt included. The
+cause is confirmed by a test that was red before the fix (`server.test.ts`,
+"a prompt for a retired session resumes it"); fixed in k21: mirroring hangs
+on the process, not on a session, so a `UserPromptSubmit` with a retired id
+(proof the session lives again) takes it out of `retired` and rolls over as
+for a new id, while a late `Stop` or `SessionEnd` of a retired session stays
+ignored. The fix is covered by that test, not re-run live.
 
 **`Interrupt` is Codex's hook event, not Claude Code's.** `claude plugin
 validate` answers a shared hooks file that declares it with
@@ -736,7 +742,7 @@ and `GETTY_HOME`, a file mirror. Codex not run.
 | cold install through the 0.3.3 starter | connected 4.5 s after start, install included; `.downloads/` and `.staging/` of the target empty afterwards, no `.installing` (a killed install and the watchdog not exercised) |
 | `-p` with one `Bash` call | `▶ session`, the prompt, `⚙ Bash`, `⇄ model`, `✔ turn`, exactly one `QUIT`; stderr empty |
 | `-p` `SessionEnd` | with the matcher: no failure; HEAD without it: `SessionEnd hook … failed: MCP server … is not connected` |
-| `/clear`, `/resume` (pty) | `■ session ended (clear)` / `(resume)`, then the new `▶ session`, one JOIN; `/resume` back to a session retired by `/clear` not mirrored (seen once, k21) |
+| `/clear`, `/resume` (pty) | `■ session ended (clear)` / `(resume)`, then the new `▶ session`, one JOIN; `/resume` back to a session retired by `/clear` was not mirrored (seen once, cause confirmed by test, fixed in k21; the fix not re-run live) |
 | `/exit` (pty) | tree and HEAD alike: only the `QUIT` summary, no `■` line; HEAD: `mcp_tool hook skipped — … (no MCP client context)` |
 
 Claude Code 2.1.345 (k24, 2026-12-11), the agent-bun-runtime 0.3.4 starter:

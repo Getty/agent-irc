@@ -1,6 +1,9 @@
 Revision history for agent-irc
 
 {{$NEXT}}
+  - After /clear, /resume back to the session the clear ended is mirrored
+    again: its next prompt is announced and its turn follows, on the same
+    connection.
 
 0.11.2    2026-12-11 04:50:19Z
   - The getty-bun starter is the one from agent-bun-runtime 0.3.4: from an

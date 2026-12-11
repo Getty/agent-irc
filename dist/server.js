@@ -3279,6 +3279,9 @@ class App {
     const current = this.session !== null ? this.session.sessionId : null;
     if (current !== null && usableSessionId(sessionId) && str(sessionId) !== current) {
       const kind = get4(ev, "event");
+      if (kind === "UserPromptSubmit" && this.retired.has(str(sessionId))) {
+        this.retired.delete(str(sessionId));
+      }
       if (this.retired.has(str(sessionId)) || kind === "SessionEnd") {
         this.log(`agent-irc: ${str(kind)} for other session ${slice(str(sessionId), 0, 8)} ignored`);
         return null;
