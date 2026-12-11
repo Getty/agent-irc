@@ -1,6 +1,9 @@
 Revision history for agent-irc
 
 {{$NEXT}}
+  - The getty-bun starter is the one from agent-bun-runtime 0.3.4: from an
+    https mirror it follows https redirects only, and getty-bun.sh names a
+    missing `uname` under Git Bash.
 
 0.11.1    2026-12-10 06:42:14Z
   - Claude Code no longer reports a failed SessionEnd hook at the end of a

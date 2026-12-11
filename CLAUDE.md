@@ -589,6 +589,10 @@ the next start; from v0.3.1 on it also ends every install at its start plus
 `GETTY_BUN_LOCK_WAIT` plus 270 s (`curl --max-time`) (both checked against
 the release tags' `bootstrap/getty-bun.sh`, 2026-12-10).
 
+**From 0.3.4 a starter follows only https redirects from an https mirror**,
+and `getty-bun.sh` names a missing `uname` under Git Bash (read from the
+v0.3.4 release tag and its source, 2026-12-11, not run live).
+
 **The first start installs, and both harnesses give it about 30 s.** The
 slot is per user and shared by every getty-bun plugin
 (`~/.getty/runtimes/bun/1.4.5/<target>/`, `GETTY_HOME` moves `~/.getty`;
@@ -650,7 +654,7 @@ live 2026-11-27 in a temp `HOME` with a throttling local mirror:
   No needs-auth cache: the next session starts and installs. Warm start ~40 ms.
 
 **macOS and Windows.** The starter in `bootstrap/` (agent-bun-runtime
-v0.3.3, `vars.bun_version = 1.4.5`) knows `linux-x64`, `linux-x64-baseline`,
+v0.3.4, `vars.bun_version = 1.4.5`) knows `linux-x64`, `linux-x64-baseline`,
 `linux-aarch64` (glibc), `darwin-x64` and `darwin-aarch64`; on musl it exits 1
 with `unsupported target`, so the plugin does not mirror there. On macOS the
 starter installs Bun (it locks with the system's `perl` instead of `flock`)
@@ -734,6 +738,23 @@ and `GETTY_HOME`, a file mirror. Codex not run.
 | `-p` `SessionEnd` | with the matcher: no failure; HEAD without it: `SessionEnd hook … failed: MCP server … is not connected` |
 | `/clear`, `/resume` (pty) | `■ session ended (clear)` / `(resume)`, then the new `▶ session`, one JOIN; `/resume` back to a session retired by `/clear` not mirrored (seen once, k21) |
 | `/exit` (pty) | tree and HEAD alike: only the `QUIT` summary, no `■` line; HEAD: `mcp_tool hook skipped — … (no MCP client context)` |
+
+Claude Code 2.1.345 (k24, 2026-12-11), the agent-bun-runtime 0.3.4 starter:
+`claude` 2.1.345 with haiku, Bun 1.4.5 (slot `linux-x64-baseline`), `-p` with
+`--plugin-dir`, a cold `GETTY_HOME` with a `file://` mirror, the fake ircd,
+isolated `HOME` and `CLAUDE_CONFIG_DIR`. The server was connected 4.5 s after
+start, install included; `.downloads/` and `.staging/` of the target were empty
+afterwards. The ircd saw `▶ session`, `» <prompt>`, `⚙ Bash`, `⇄ model
+claude-haiku-5-5`, `✔ turn` and exactly one `QUIT`; stderr empty. Not run: an
+https mirror (0.3.4's https-only redirect path), Codex, an interactive session,
+a marketplace install, macOS, Windows.
+
+**The settings key is `agent-irc.channels`, not `channels`.** The channel list
+sits inside the `agent-irc` object of `settings.json`; a bare top-level
+`channels` mirrors nothing: IRC stays silent, and the MCP log holds this one
+stderr line, `agent-irc: no channels configured, staying quiet` (found in the
+k24 live run). `README.md` and `docs/configuration.md` show the nested form
+but do not say this, so the trap is recorded here only.
 
 ## The agent team
 
