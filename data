@@ -1,0 +1,13 @@
+---
+class: standard
+created: 2026-12-11T04:31:02Z
+id: 25
+priority: low
+status: backlog
+tags:
+- tests
+title: 'Flaky: end_to_end ''stdout gone'' timeout under load'
+updated: 2026-12-11T04:31:02Z
+---
+
+tests/end_to_end.test.ts "stdout gone" timed out (20 s) once in four full bun test runs at load average ~8; 6/6 green alone. Seen in the k24 review, unrelated to the starter change.
