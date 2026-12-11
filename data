@@ -1,0 +1,24 @@
+---
+class: standard
+completed: 2026-12-11T05:22:00Z
+created: 2026-12-10T03:55:56Z
+id: 21
+priority: low
+started: 2026-12-11T05:12:47Z
+status: done
+tags:
+- claude-code
+- server
+title: /resume back to a session retired by /clear is not mirrored
+updated: 2026-12-11T05:22:05Z
+---
+
+Seen in the k18 live check (2026-12-10, claude 2.1.341, interactive via pty, fake ircd): in one process prompt A, /clear, prompt B, then /resume back to A and a prompt. "■ session ended (resume)" appeared, but nothing was mirrored for the resumed session A although the hooks fired (Claude Code debug log). Likely cause, read from the code, not confirmed by a log line: src/server.ts route() ignores every event whose session id is in `retired` (A was retired by the /clear). Same on main, not caused by the SessionEnd matcher. Decide: un-retire on a UserPromptSubmit after a /resume SessionEnd, or document.
+
+2026-12-11 05:12 Getty 2026-12-11: Das ist ein Bug. Die Spiegelung hängt am Claude-Code-Prozess, nicht an einer Sitzung, und keine Einstellung sagt, dass eine Sitzung nicht nach IRC soll. Nach /resume in eine durch /clear beendete Sitzung wird wieder gespiegelt. Test dazu.
+
+Cause confirmed: route() dropped a UserPromptSubmit whose id was in retired. Test 'a prompt for a retired session resumes it' (server.test.ts) red before, green after; fix: such a prompt removes the id from retired and rolls over as for a new id; late Stop/SessionEnd stay ignored. dist rebuilt, CLAUDE.md paragraph + 2.1.341 table row updated. typecheck, bun test x2 (404 pass, 5 skip, 0 fail), bun run check, starter cmp green. Not re-run live.
+
+2026-12-11 05:17 Review (agent-irc-reviewer, 2026-12-11): PASS, ready for commit. Files: src/server.ts (route(), 5 lines), dist/server.js, tests/server.test.ts (new test), CLAUDE.md (rollover paragraph + 2.1.341 table row). Check run on Bun 1.4.5, temp HOME/XDG_CACHE_HOME/BUN_INSTALL_CACHE_DIR: bun install --frozen-lockfile, typecheck exit 0; bun test twice 404 pass / 5 skip / 0 fail (28.1 s, 27.6 s); bun run check: dist matches fresh build; cmp getty-bun.sh/.ps1 against the render 0, '# version 1.4.5' present. Red without the fix, by reading: step 6 (UserPromptSubmit s1, retired at step 4) would hit the retired branch and return null, session stays s2, first expect fails. Late Stop/SessionEnd of a retired id still ignored: un-retire only on UserPromptSubmit; 'late events for a replaced session do not resurrect it' passes, and the new test's late Stop s2 is guarded by the empty ✔ turn assertion. No host names, users or personal paths in the diff; all four paths are agent-irc-worker's in OWNERS. Non-blocking: an out-of-order UserPromptSubmit of a retired session would now switch back (implausible ordering, comment at src/server.ts:230 still names only Stop/SessionEnd); CLAUDE.md:323 'mirroring hangs on the process' reads as a German calque ('depends on'); user-visible fix wants a Changes entry (release manager). Not re-run live.
+
+2026-12-11 05:22 Committed d28e159 (server: resume a session retired by /clear when its prompt arrives); Changes entry in the same commit. Not pushed, not tagged.
