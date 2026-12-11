@@ -1,0 +1,29 @@
+---
+claimed_at: 2026-12-11T04:30:30Z
+claimed_by: agent-irc
+class: standard
+completed: 2026-12-11T04:32:52Z
+created: 2026-12-11T04:19:12Z
+id: 24
+priority: medium
+started: 2026-12-11T04:19:34Z
+status: done
+tags:
+- starter
+title: Move to agent-bun-runtime 0.3.4
+updated: 2026-12-11T04:32:57Z
+---
+
+Starter and skills to agent-bun-runtime v0.3.4 (https-only redirects, Git Bash uname message); release 0.11.2.
+
+2026-12-11 04:21 Starters from the v0.3.4 render (cmp ok), drift 0.3.3->0.3.4 in tests/build.test.ts, tests/fixtures/README.md, CLAUDE.md (+ https-redirect/uname note). dist unchanged. Check green on Bun 1.4.5: typecheck, bun test 2x (403 pass, 5 skip, 0 fail), bun run check, starter cmp, starter.test.ts with file mirror (3 pass). Changes entry left to release manager.
+
+2026-12-11 04:23 Live check 2026-12-11, claude 2.1345? see below
+
+2026-12-11 04:23 Correction to the note above (typo). Live check 2026-12-11, claude 2.1.345 (haiku), Bun 1.4.5 (slot linux-x64-baseline), starter 0.3.4 from a working-tree copy via --plugin-dir, fake ircd, temp HOME/CLAUDE_CONFIG_DIR/GETTY_HOME, file mirror, cold slot: server connected after 4.5 s incl. install; ircd saw NICK/USER/JOIN, session line, prompt, Bash, model line, turn line, exactly one QUIT; stderr empty (stdin redirected). Details in the report.
+
+2026-12-11 04:24 Nachtrag: CLAUDE.md records the 2.1.345 live result (new paragraph after the 2.1.341 table) and the trap agent-irc.channels vs bare channels (docs show the nested form but do not warn, so CLAUDE.md only). typecheck, bun run check, starter cmp green on Bun 1.4.5.
+
+2026-12-11 04:30 Review (agent-irc-reviewer): NOT READY, one doc fix back to the worker. Check run by the reviewer on Bun 1.4.5, temp HOME/XDG_CACHE_HOME/BUN_INSTALL_CACHE_DIR: bun install --frozen-lockfile no changes; typecheck 0; bun test 4 full runs: 403/5/0 three times, once 402/5/1 (end_to_end 'stdout gone' timed out at 20 s under load avg ~8; 6/6 isolated reruns pass; test file and dist/server.js unchanged, so not caused by k24; worth its own card); bun run check 0; starters cmp equal to the installed render, '# version 1.4.5' present; render = v0.3.4 tag (13db98f) templates with only the pin block substituted; installed getty-bun* skills and tests/fixtures schema equal to v0.3.4; tests/starter.test.ts with a file:// mirror 3/0/0. mcpoff check skipped (no zig; exe untouched). Files: .claude/skilletor.json (main, per OWNERS), bootstrap/getty-bun.sh/.ps1, tests/build.test.ts, tests/fixtures/README.md, CLAUDE.md (worker). dist/, src/, hooks/, .mcp*.json, package.json, bun.lock untouched. FINDING CLAUDE.md:752-755: 'a bare top-level channels mirrors nothing, without a word' is not backed: the live run did not look at the server's stderr, and src/server.ts:279 logs 'agent-irc: no channels configured, staying quiet' to stderr (the harness's MCP log) in exactly that case (tests/server.test.ts:228). Reword (silent in IRC, one stderr line) or drop; line 754 is also unwrapped. Minor: a user-facing config pitfall sits better in docs/troubleshooting.md than under 'Verified against real harnesses' (worker's call). Rest of the CLAUDE.md additions match the live-check report and the v0.3.4 source. No host names, users or personal paths in the diff.
+
+2026-12-11 04:32 Committed in dd722be
