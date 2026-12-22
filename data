@@ -1,0 +1,30 @@
+---
+claimed_at: 2026-12-22T02:17:45Z
+claimed_by: agent-irc
+class: standard
+completed: 2026-12-22T02:17:52Z
+created: 2026-11-26T19:20:57Z
+id: 1
+priority: medium
+started: 2026-11-26T19:21:14Z
+status: done
+tags:
+- live-check
+title: Re-verify agent-irc live against the current claude
+updated: 2026-12-22T02:17:52Z
+---
+
+CLAUDE.md's Claude Code column was last checked against claude 2.1.263 (2026-09-08). Re-run the rows a harness update can change, in a scratch CLAUDE_CONFIG_DIR against tests/run_fakeirc.py: hook payload fields (still no model?), ${tool_input} substitution, the plugin:agent-irc:irc server reference, the SIGINT/SIGTERM QUIT summary, the -p SessionEnd refusal, /clear rollover and the idle notification (pty), PermissionRequest, read_messages. Report per row: unchanged, or what is different now, with the claude version and date. Owner: agent-irc-live-check; the worker records the result in CLAUDE.md.
+
+2026-12-22 02:02 Live check 2026-12-22 (claude 2.1.354, Bun 1.4.5, HEAD d28e159 export, fake ircd, scratch HOME/config). Part A verdict: neither plugin nor server fault. Claude Code 'plugin:agent-irc:irc failed to connect' in a long-running session came from an external SIGTERM to all agent-irc server processes (deliberate switch-off on the maintainer's machine, 00:39 UTC); Claude Code does not restart the server and reports it failed at the next prompt. Reproduced: kill -TERM of the server, next prompt gives tool removed + server failed + hook 'not connected'. Not the project-.mcp.json 'irc' ENOENT (different server name; reproduced separately). Part B all rows unchanged except: PreToolUse/PostToolUse/Stop payloads now carry 'model' (UserPromptSubmit, SessionStart do not). /resume to a session retired by /clear is mirrored again (k21 verified live). Open, not reproduced: 2.1.353 sessions on 2026-12-21 where the server was never dialled and every hook said 'not connected'. Codex not run. Next: worker writes CLAUDE.md.
+
+2026-12-22 02:05 Recorded the 2.1.354 live check in CLAUDE.md (model trap, k21 verified live, killed-server trap, table rows, dated entry); corrected stale model comments in src/events.ts, src/usage.ts and one design spec row; new test in tests/events_session.test.ts pins that a payload model on tool events/Stop neither repeats nor flips the model line (red under a mutation that adopts it). dist unchanged. Typecheck, bun run check, starter cmp ok; 111 targeted tests pass, full suite not run (reviewer). The CLAUDE.md passage on reader.cancel() and tests/end_to_end.test.ts belong to k25, not to this card.
+Also found, not fixed: Session.start() lets the payload model win over the transcript. If the first event a fresh server process sees is a tool event carrying another model (a subagent call, or the first prompt skipped while the server was connecting), the session line names that model until the next Stop. Shown with a synthetic payload; whether Claude Code puts the subagent model there was not observed.
+
+2026-12-22 02:12 Review: CHANGES NEEDED, one false statement. CLAUDE.md:206 (and the 02:02 note here) says SessionStart carries no model. The recorded payloads of this live check show it does in interactive sessions: 'model' present on source startup (6 of 6 pty sessions) and resume (1), absent after /clear (1) and in -p runs (4); no context_window on any. Fix: reword that sentence, docs only. Plugin behaviour is unaffected (no SessionStart hook). All else holds: rows covered, killed-server cause reproduced in the recorded logs, src changes comments only, new test red under a mutation that adopts the payload model. Files: CLAUDE.md, src/events.ts, src/usage.ts, the design spec row, tests/events_session.test.ts. Check, Bun 1.4.5: typecheck 0, bun run check 0, starters cmp equal, bun test twice in full 408 pass 0 fail 0 skip (local mirror).
+
+2026-12-22 02:13 Correction to the 02:02 note and the review finding: on 2.1.354 SessionStart does carry model on an interactive startup (6 of 6) and /resume (1 of 1), not after /clear (1 of 1) nor on a -p startup (4 of 4); context_window on none (re-read from the recorded payloads). UserPromptSubmit and Notification never carry it, so the session line still cannot name the model. Fixed in CLAUDE.md only: the model trap sentence (plus re-wrap) and the model table row; the src comments, spec row, dated entry and test comment name only UserPromptSubmit or tool events and were already right. Bun 1.4.5: typecheck 0, bun run check 0, events_session.test.ts 25 pass 0 fail, git diff --check clean; full suite not re-run.
+
+2026-12-22 02:16 Re-review: APPROVE, no findings. The corrected CLAUDE.md text (model trap and model table row) matches the recorded payloads: SessionStart with model on interactive startup 6/6 and /resume 1/1, without after /clear 1/1 and on -p startup 4/4, context_window on none; UserPromptSubmit 17 and Notification 6 without either; PreToolUse 6, PostToolUse 6, Stop 17, PermissionRequest 1 with both. No other place in the diff repeats the old claim. Files: CLAUDE.md, docs/superpowers/specs/2026-09-05-agent-irc-design.md, src/events.ts, src/usage.ts, tests/events_session.test.ts (tests/end_to_end.test.ts and the reader.cancel() hunk are k25, approved there). Check on this exact tree, Bun 1.4.5: typecheck 0, bun run check 0, starters cmp equal, git diff --check 0, bun test twice in full 408 pass 0 fail 0 skip (local file mirror, load average about 26). No new live run; Codex not run.
+
+2026-12-22 02:17 Committed as d46a725 (local, not pushed). No Changes entry: docs, comments and tests only.
