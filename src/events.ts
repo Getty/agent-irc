@@ -403,7 +403,8 @@ export class Session {
         if (this.debug) this.debug(`agent-irc: transcript read failed: ${errorRepr(e)}`);
       }
     }
-    if (py.truthy(get(ev, "model"))) this.model = get(ev, "model");
+    // a subagent's event (agent_id) carries the subagent's model, not the session's
+    if (py.truthy(get(ev, "model")) && !py.truthy(get(ev, "agent_id"))) this.model = get(ev, "model");
     const who = py.join(" ", [this.harness, this.model].filter((x) => py.truthy(x)));
     this.modelAnnounced = py.truthy(this.model);
     return [[`${G.start} session ${py.slice(this.sessionId, 0, 8)}`, who, shortPath(this.cwd, "", this.home)].join(" · ")];

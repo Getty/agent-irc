@@ -134,6 +134,39 @@ describe("SessionCoreTests", () => {
     ]);
   });
 
+  // A subagent's events carry the subagent's model and an agent_id, but the
+  // main transcript's path (Claude Code 2.1.356, 2026-12-22).
+  const subagentTool = (): Rec =>
+    base({
+      event: "PreToolUse",
+      model: "claude-haiku-5-5",
+      agent_id: "a1",
+      agent_type: "Explore",
+      tool_name: "Bash",
+      tool_use_id: "t1",
+      tool_input: { command: "ls" },
+    });
+
+  test("a session first seen in a subagent's event is announced with the main model", () => {
+    append(assistant("r0", { input_tokens: 1, output_tokens: 1 }));
+    expect(s.handle(subagentTool())).toEqual(["▶ session e873ddde · claude claude-fable-5-1 · ~/dev/agent-irc"]);
+  });
+
+  test("a subagent's model is not announced while the transcript names none", () => {
+    expect(s.handle(subagentTool())).toEqual(["▶ session e873ddde · claude · ~/dev/agent-irc"]);
+    append(assistant("r0", { input_tokens: 1, output_tokens: 1 }));
+    const next = base({ event: "PreToolUse", tool_name: "Bash", tool_use_id: "t2", tool_input: { command: "ls" } });
+    expect(s.handle(next)).toEqual(["⇄ model claude-fable-5-1"]);
+  });
+
+  test("the session's own payload model wins over the transcript in the session line", () => {
+    append(assistant("r0", { input_tokens: 1, output_tokens: 1 }));
+    const lines = s.handle(
+      base({ event: "PreToolUse", model: "claude-opus-5", tool_name: "Bash", tool_use_id: "t1", tool_input: { command: "ls" } }),
+    );
+    expect(lines).toEqual(["▶ session e873ddde · claude claude-opus-5 · ~/dev/agent-irc"]);
+  });
+
   test("test_no_session_line_without_session_id", () => {
     expect(s.handle({ event: "PreToolUse", tool_name: "Bash" })).toEqual([]);
   });

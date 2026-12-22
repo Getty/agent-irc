@@ -221,10 +221,21 @@ the first assistant message), which is why the `▶ session` line cannot name
 it. `Session.modelLine` announces it as
 `⇄ model …` on the first event where the transcript does name it, which in
 practice is the first `PreToolUse` — the assistant message carrying the tool
-call is written before the tool runs. A payload `model` is read in two places
-only: on the event that starts the `Session`, where it wins over the
-transcript, and at `Stop`, where the transcript wins; on any other event it is
-ignored, so it cannot repeat or flip the `⇄ model` line
+call is written before the tool runs. A subagent's `PreToolUse`,
+`PostToolUse`, `PermissionRequest` and `SubagentStop` carry the *subagent's*
+`model` next to `agent_id`; `SubagentStart` has `agent_id` but no `model`; the
+session's own events have no `agent_id`; and `transcript_path` is the main
+transcript on all of them (live on 2.1.356, 2026-12-22, sonnet with a haiku
+subagent). One `SubagentStop` is different: after the main session's `Stop`
+Claude Code fires an extra one with an `agent_id`, an empty `agent_type` and
+the *main* model, without a `SubagentStart` or a transcript file (same run,
+k28). A payload `model` is read in two places only: on the event that
+starts the `Session`, where it wins over the transcript unless the event
+carries an `agent_id` (then it is ignored: a session first seen in a
+subagent's tool call was announced with the subagent's model, k26; seen live
+the same day in a staged order, the hooks cut down to `PreToolUse` (matcher
+`Bash`) and `Stop`), and at `Stop`, where the transcript wins; on any other
+event it is ignored, so it cannot repeat or flip the `⇄ model` line
 (`tests/events_session.test.ts`). The peek goes through
 `Tail.peek()`/`peekModel()`, which reads only the last 256 KB and leaves the
 offset alone: the turn totals are read exactly once, at `Stop`, and a peek that

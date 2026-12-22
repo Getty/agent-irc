@@ -1,6 +1,8 @@
 Revision history for agent-irc
 
 {{$NEXT}}
+  - A session whose first mirrored event comes from a subagent is announced
+    with its own model, no longer with the subagent's.
   - After /clear, /resume back to the session the clear ended is mirrored
     again: its next prompt is announced and its turn follows, on the same
     connection.

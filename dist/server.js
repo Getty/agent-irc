@@ -1969,7 +1969,7 @@ class Session {
           this.debug(`agent-irc: transcript read failed: ${errorRepr(e)}`);
       }
     }
-    if (truthy(get2(ev, "model")))
+    if (truthy(get2(ev, "model")) && !truthy(get2(ev, "agent_id")))
       this.model = get2(ev, "model");
     const who = join(" ", [this.harness, this.model].filter((x) => truthy(x)));
     this.modelAnnounced = truthy(this.model);
