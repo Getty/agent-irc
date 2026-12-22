@@ -1,0 +1,26 @@
+---
+class: standard
+completed: 2026-12-22T20:46:49Z
+created: 2026-12-22T02:05:36Z
+id: 26
+priority: low
+started: 2026-12-22T20:36:56Z
+status: done
+tags:
+- bug
+- server
+title: First event with a subagent's payload model names the wrong session model
+updated: 2026-12-22T20:47:05Z
+---
+
+Session.start() prefers the payload model over the transcript. Since claude 2.1.354 tool, Stop and PermissionRequest payloads carry a model. If the first event a server process sees is a subagent PreToolUse (first prompt hook skipped during a cold start, or a reconnect), the "session" line may name the subagent model. Synthetic case: transcript claude-fable-5-1, payload claude-haiku-5-5 with agent_id a1: the line says haiku; the next Stop corrects it. Not observed live: check first whether Claude Code puts the subagent model there. Done: failing test, then the transcript wins (or agent_id payload models are ignored). Found in k1.
+
+2026-12-22 20:40 Live observation (claude 2.1.356, 2026-12-22, interactive, sonnet[1m] main + haiku subagent, fake ircd). Subagent PreToolUse/PostToolUse/PermissionRequest/SubagentStop carry the SUBAGENT model (claude-haiku-5-5) and agent_id + agent_type; main PreToolUse(Agent)/PostToolUse/Stop carry claude-sonnet-5-6 and no agent_id; SubagentStart has agent_id but no model. transcript_path is always the main transcript, which already named the main model at subagent PreToolUse time. Payload and transcript spell the model alike, no [1m] suffix. BUG CONFIRMED LIVE with the HEAD plugin whose hooks were cut to Bash PreToolUse + Stop, so the first event was the subagent PreToolUse: '▶ session … · claude claude-haiku-5-5'; the next turn line said claude-sonnet-5-6. So ignoring the payload model when agent_id is set, or transcript first, both fix it. Also found: claude fires SubagentStop for internal agents after main Stop (agent_id set, agent_type empty, no SubagentStart, no transcript file, main model). Replaying the recorded payloads into the HEAD server gives a spurious '⇠ subagent agent done · 0 tools' line. So 'has agent_id' does not imply a user-visible subagent.
+
+2026-12-22 20:41 Done: Session.start() ignores the payload model when the event carries agent_id; a payload model on the session's own event still wins over the transcript (kept: after /resume it is newer, and Codex always sends it). Three tests in tests/events_session.test.ts: subagent event first with/without a model in the transcript (both red before the fix, naming claude-haiku-5-5), and own payload model wins (green before and after; a mutated copy where the transcript wins turns it red). dist rebuilt, CLAUDE.md model trap updated with the 2.1.356 findings. Bun 1.4.5: events_session + server tests 61 pass 0 fail, typecheck 0, bun run check 0, starters cmp equal. Not run: full suite (reviewer), a live run with the fix. The extra SubagentStop after Stop is untouched.
+
+2026-12-22 20:43 Review: READY, no blocking finding. Files: src/events.ts, dist/server.js, tests/events_session.test.ts, CLAUDE.md, all owned by agent-irc-worker; hooks, server, irc and mcp untouched. Check run on this exact tree, Bun 1.4.5, Linux: typecheck 0; bun test once in full with AGENT_IRC_BUN_MIRROR (file mirror): 411 pass, 0 fail, 0 skip, starter.test.ts included; bun run check 0; cmp getty-bun.sh and .ps1 equal, pin 1.4.5. In a copy outside the tree: with HEAD's src/events.ts exactly the two subagent tests fail (naming claude-haiku-5-5); with a transcript-wins mutant exactly the own-payload test fails. Nits, both CLAUDE.md, the model trap: (1) lines 224-226 say SubagentStop carries the subagent's model; per the live note the stray SubagentStop of internal agents after the main Stop carries the main model with agent_id set (could be added with k28). (2) lines 231-233 say 'live the same day' without saying the hooks were cut to Bash PreToolUse + Stop to make the subagent event come first. Not run: a live run with the fix, Codex, macOS, Windows.
+
+2026-12-22 20:46 Re-review: READY, no open finding. Only CLAUDE.md changed since the 20:43 review (file times: src/events.ts, dist/server.js, tests/events_session.test.ts last written 20:41, CLAUDE.md 20:44); the diff of the three still holds the reviewed fix. The model-trap paragraph in CLAUDE.md matches the live note above and k28; both nits are resolved (the extra SubagentStop with the main model, the cut-down hooks of the live run). Check on this final tree, Bun 1.4.5, Linux, 4 cores: install --frozen-lockfile no changes; typecheck 0; bun test once in full with AGENT_IRC_BUN_MIRROR (file mirror): 411 pass, 0 fail, 0 skip, 23 files, 47.85 s, starter.test.ts included; bun run check 0; cmp getty-bun.sh and .ps1 equal, pin 1.4.5. Not run: a live run with the fix, Codex, macOS, Windows.
+
+2026-12-22 20:47 Committed as 579e652 on main (local, not pushed).
