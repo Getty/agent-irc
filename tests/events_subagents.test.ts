@@ -148,6 +148,61 @@ describe("SubagentTests", () => {
     expect(lines).toEqual(["⇠ subagent Explore done · 0 tools"]);
   });
 
+  // Claude Code's prompt suggestion agent stops like this after a main Stop
+  // (live, 2.1.356, k28): an empty type, no SubagentStart, a path to a
+  // transcript that is never written.
+  function strayStop(agentId: string): Rec {
+    return {
+      event: "SubagentStop",
+      session_id: SID,
+      cwd: CWD,
+      transcript_path: transcript,
+      agent_id: agentId,
+      agent_type: "",
+      agent_transcript_path: join(tmp, SID, "subagents", `agent-${agentId}.jsonl`),
+      last_assistant_message: "what's the file count",
+      model: "claude-haiku-5-5",
+    };
+  }
+
+  for (const harness of ["claude", "codex"]) {
+    test(`${harness}: a stop with no type, no start and no transcript prints nothing and leaves nothing`, async () => {
+      const s = session("activity", harness);
+      const before = s.summary();
+      await s.prepare(strayStop("p1"));
+      expect(s.handle(strayStop("p1"))).toEqual([]);
+      expect(s["aheadSubagent"]).toBeNull();
+      expect(s.subagents.size).toBe(0);
+      expect(s.summary()).toBe(before);
+    });
+  }
+
+  test("the type alone reports a stop", () => {
+    const s = session();
+    expect(s.handle({ ...strayStop("p1"), agent_type: "Explore" })).toEqual(["⇠ subagent Explore done · 0 tools"]);
+  });
+
+  test("a known start alone reports a stop", () => {
+    const s = session();
+    s.handle({ event: "SubagentStart", session_id: SID, agent_id: "p1" });
+    clock.tick(3);
+    expect(s.handle(strayStop("p1"))).toEqual(["⇠ subagent agent done · 3.0s · 0 tools"]);
+  });
+
+  test("a readable transcript alone reports a stop, an empty one too", () => {
+    const s = session();
+    writeSubagent("p1", [
+      {
+        type: "assistant",
+        requestId: "r1",
+        message: { model: "claude-sonnet-5", usage: { input_tokens: 100, output_tokens: 10 }, content: [{ type: "tool_use" }] },
+      },
+    ]);
+    expect(s.handle(strayStop("p1"))).toEqual(["⇠ subagent agent done · 1 tools · 100 in / 10 out · claude-sonnet-5"]);
+    writeSubagent("p2", []);
+    expect(s.handle(strayStop("p2"))).toEqual(["⇠ subagent agent done · 0 tools"]);
+  });
+
   test("test_codex_stop_uses_agent_transcript_path", () => {
     const s = session("activity", "codex");
     const path = join(tmp, "sub.jsonl");

@@ -1,6 +1,8 @@
 Revision history for agent-irc
 
 {{$NEXT}}
+  - No more stray "subagent agent done · 0 tools" line after a turn: Claude
+    Code's prompt suggestion agent is no longer reported as a subagent.
   - A session whose first mirrored event comes from a subagent is announced
     with its own model, no longer with the subagent's.
   - After /clear, /resume back to the session the clear ended is mirrored

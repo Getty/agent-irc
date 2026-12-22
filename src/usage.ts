@@ -1,5 +1,5 @@
 // Token usage read from harness transcripts (spec §9; port of agent_irc/usage.py).
-import { closeSync, fstatSync, openSync, readSync, statSync } from "node:fs";
+import { accessSync, closeSync, constants, fstatSync, openSync, readSync, statSync } from "node:fs";
 import * as py from "./py.js";
 import { fmtTokens } from "./text.js";
 
@@ -389,6 +389,16 @@ export class Tail {
   /** Records parsed ahead from `start` (the offset then) to `end`, not yet handed out. */
   private ahead: { start: number; end: number; records: unknown[] } | null = null;
   constructor(readonly path: string) {}
+
+  /** Whether there is a file to read; records() answers [] either way. */
+  readable(): boolean {
+    try {
+      accessSync(this.path, constants.R_OK);
+      return true;
+    } catch {
+      return false;
+    }
+  }
 
   records(): unknown[] {
     const ahead = this.ahead;

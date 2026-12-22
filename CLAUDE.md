@@ -226,10 +226,17 @@ call is written before the tool runs. A subagent's `PreToolUse`,
 `model` next to `agent_id`; `SubagentStart` has `agent_id` but no `model`; the
 session's own events have no `agent_id`; and `transcript_path` is the main
 transcript on all of them (live on 2.1.356, 2026-12-22, sonnet with a haiku
-subagent). One `SubagentStop` is different: after the main session's `Stop`
-Claude Code fires an extra one with an `agent_id`, an empty `agent_type` and
-the *main* model, without a `SubagentStart` or a transcript file (same run,
-k28). A payload `model` is read in two places only: on the event that
+subagent). One `SubagentStop` is different: after some main `Stop`s (3 of 5,
+0.7-0.9 s later; none after 2 in a `-p` run) Claude Code's prompt suggestion
+agent (`Forked agent [prompt_suggestion]` in the debug log) fires one with an
+`agent_id`, an empty `agent_type` and the *main* model, without a
+`SubagentStart`; its `agent_transcript_path` names a file that is never
+written, and `last_assistant_message` is only sometimes there (live on
+2.1.356, 2026-12-22, k28). It showed as `⇠ subagent agent done · 0 tools`;
+`onSubagentStop` now prints nothing when type, known start and readable
+transcript are all missing, and reports as before when any one is there, since
+a real subagent's start can be missed or reordered. A payload `model` is read
+in two places only: on the event that
 starts the `Session`, where it wins over the transcript unless the event
 carries an `agent_id` (then it is ignored: a session first seen in a
 subagent's tool call was announced with the subagent's model, k26; seen live

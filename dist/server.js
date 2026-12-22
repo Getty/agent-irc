@@ -1,7 +1,7 @@
 // @bun
 // src/server.ts
 import { writeSync } from "fs";
-import { constants, homedir } from "os";
+import { constants as constants2, homedir } from "os";
 
 // src/config.ts
 import { existsSync, readFileSync } from "fs";
@@ -1107,7 +1107,7 @@ function nickBase(cwd) {
 }
 
 // src/usage.ts
-import { closeSync, fstatSync, openSync, readSync, statSync } from "fs";
+import { accessSync, closeSync, constants, fstatSync, openSync, readSync, statSync } from "fs";
 var PEEK = { bytes: 256 * 1024 };
 
 class Usage {
@@ -1464,6 +1464,14 @@ class Tail {
   ahead = null;
   constructor(path) {
     this.path = path;
+  }
+  readable() {
+    try {
+      accessSync(this.path, constants.R_OK);
+      return true;
+    } catch {
+      return false;
+    }
   }
   records() {
     const ahead = this.ahead;
@@ -2145,6 +2153,8 @@ class Session {
     this.subagents.delete(agentId);
     const agentType = str(or(get2(ev, "agent_type"), sub ? sub.type : "agent"));
     const usage = this.subagentUsage(ev);
+    if (sub === null && !truthy(get2(ev, "agent_type")) && !this.subagentTranscript(ev)?.readable())
+      return [];
     const duration = sub ? this.clock() - sub.started : usage.duration;
     const tools = Math.max(usage.tools, sub ? sub.tools : 0);
     const parts = [`${G.sub_stop} subagent ${agentType} done`];
@@ -3368,7 +3378,7 @@ var SIGNALS = ["SIGTERM", "SIGINT", "SIGHUP"];
 function installSignalHandlers(log, isStopped, onStop, source = process) {
   let stopping = false;
   for (const name of SIGNALS) {
-    const signum = constants.signals[name];
+    const signum = constants2.signals[name];
     source.on(name, () => {
       if (stopping || isStopped !== null && isStopped()) {
         log(`agent-irc: signal ${signum}, already shutting down`);

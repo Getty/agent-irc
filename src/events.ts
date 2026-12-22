@@ -594,6 +594,9 @@ export class Session {
     this.subagents.delete(agentId);
     const agentType = py.str(py.or(get(ev, "agent_type"), sub ? sub.type : "agent"));
     const usage = this.subagentUsage(ev);
+    // Claude Code's prompt suggestion agent: no type, no start, no transcript.
+    // Any one of them is enough to report, a real subagent's start can be missed.
+    if (sub === null && !py.truthy(get(ev, "agent_type")) && !this.subagentTranscript(ev)?.readable()) return [];
     const duration = sub ? this.clock() - sub.started : usage.duration;
     const tools = Math.max(usage.tools, sub ? sub.tools : 0); // each source undercounts in a different failure mode
     const parts: unknown[] = [`${G.sub_stop} subagent ${agentType} done`];
