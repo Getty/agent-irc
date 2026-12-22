@@ -1,0 +1,13 @@
+---
+class: standard
+created: 2026-12-22T02:05:42Z
+id: 27
+priority: low
+status: backlog
+tags:
+- live-check
+title: Claude Code 2.1.353 sessions in which the server was never dialled
+updated: 2026-12-22T02:05:42Z
+---
+
+On 2026-12-21 four sessions on claude 2.1.353 answered every hook with "MCP server not connected". No MCP log was found for any of them; in the three whose tool list was checked the server was neither added nor marked failed. Cause unknown, not reproduced on 2.1.354 in the k1 live check. Done: reproduced with its cause, or closed as not reproducible. Found in k1.
