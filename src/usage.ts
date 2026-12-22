@@ -467,8 +467,8 @@ export class Tail {
    * The last PEEK.bytes worth of complete records, without moving the offset.
    *
    * The turn totals are read once, at Stop, by records(); anything that wants
-   * to look at the transcript earlier -- the model, which the hook payload of
-   * neither harness carries -- has to leave that read untouched.
+   * to look at the transcript earlier -- the model, which Claude Code's
+   * UserPromptSubmit does not carry -- has to leave that read untouched.
    */
   peek(): unknown[] {
     let data: Uint8Array;

@@ -456,7 +456,7 @@ part omitted when zero.
 
 | Event | Line |
 |---|---|
-| first event with `session_id` | `▶ session e873ddde · claude claude-fable-5-1 · ~/dev/agent-irc` — Codex payloads carry `model`; Claude's do not, so the model comes from the transcript's last assistant record and is omitted when there is none yet |
+| first event with `session_id` | `▶ session e873ddde · claude claude-fable-5-1 · ~/dev/agent-irc` — Codex payloads carry `model`; Claude's `UserPromptSubmit` does not, so the model comes from the transcript's last assistant record and is omitted when there is none yet |
 | model first known | `⇄ model claude-opus-5` — only when the session line went out without it: a fresh Claude session has no assistant record to read at announce time, so the model is announced on its own line as soon as the transcript names it, which is before the first tool line. Never repeated, and skipped when the `✔ turn` or `⇄ model … → …` line has already named it |
 | UserPromptSubmit | `» <first line of prompt, ≤ 200 chars>`; a prompt that is a harness-injected `<task-notification>` block renders instead as `↩ agent "<name>" <status>` (name from the summary, status from `<status>`), never as raw XML |
 | PreToolUse | nothing; records start time by `tool_use_id` |

@@ -199,21 +199,33 @@ distinct `requestId` or you count every response three times. Codex writes
 `token_usage_record` with `turn_token_usage` per `turn_id`; take the last one
 for the turn.
 
-**Claude Code hook payloads carry no `model` at all.** The base hook-input
-schema in `claude` 2.1.261 is `session_id`, `transcript_path`, `cwd` plus the
+**Claude Code's `UserPromptSubmit` carries no `model`.** Since some version
+after 2.1.261 the tool events do: live on 2.1.354 (2026-12-22) `PreToolUse`,
+`PostToolUse`, `Stop` and `PermissionRequest` carry `model` (a string,
+`claude-haiku-5-5`, also through `${model}`) and an object `context_window`;
+`UserPromptSubmit` and `Notification` carry neither. `SessionStart` carries
+`model` but no `context_window`, and not always: present on an interactive
+startup (6 of 6) and `/resume` (1 of 1), absent after `/clear` (1 of 1) and on
+a `-p` startup (4 of 4). That does not help here, the plugin has no
+`SessionStart` hook (it fires before the server is connected, below). The base
+hook-input schema in 2.1.261 was `session_id`, `transcript_path`, `cwd` plus the
 optional `prompt_id`, `permission_mode`, `agent_id`, `agent_type` and `effort`
 — `model` is in none of them; only `PreModelSwitch`/`PostModelSwitch` carry
 `from_model`/`to_model` (read out of the 2.1.261 binary's own schemas,
-2026-09-05). `hooks/hooks.json`'s `"model": "${model}"` is therefore always an
-empty string there and always dropped by `clean()`; Codex, by contrast, does
-populate it. So on Claude Code the model can only come from the transcript —
-and a *fresh* session has no assistant record yet when the first
-`UserPromptSubmit` fires (measured on three real transcripts: the first record
-naming a model lands 6s later, with the first assistant message), which is why
-the `▶ session` line cannot name it. `Session.modelLine` announces it as
+2026-09-05). An absent one arrives as an empty string and is dropped by
+`clean()`; Codex populates it on every event. So at announce time the model
+can still only come from the transcript — and a *fresh* session has no
+assistant record yet when the first `UserPromptSubmit` fires (measured on
+three real transcripts: the first record naming a model lands 6s later, with
+the first assistant message), which is why the `▶ session` line cannot name
+it. `Session.modelLine` announces it as
 `⇄ model …` on the first event where the transcript does name it, which in
 practice is the first `PreToolUse` — the assistant message carrying the tool
-call is written before the tool runs. That read goes through
+call is written before the tool runs. A payload `model` is read in two places
+only: on the event that starts the `Session`, where it wins over the
+transcript, and at `Stop`, where the transcript wins; on any other event it is
+ignored, so it cannot repeat or flip the `⇄ model` line
+(`tests/events_session.test.ts`). The peek goes through
 `Tail.peek()`/`peekModel()`, which reads only the last 256 KB and leaves the
 offset alone: the turn totals are read exactly once, at `Stop`, and a peek that
 consumed records would silently zero them.
@@ -328,7 +340,16 @@ cause is confirmed by a test that was red before the fix (`server.test.ts`,
 on the process, not on a session, so a `UserPromptSubmit` with a retired id
 (proof the session lives again) takes it out of `retired` and rolls over as
 for a new id, while a late `Stop` or `SessionEnd` of a retired session stays
-ignored. The fix is covered by that test, not re-run live.
+ignored. Verified live 2026-12-22 (2.1.354): `■ session ended (resume)`,
+`▶ session <old id>`, the prompt, `✔ turn`.
+
+**A server killed from outside stays dead for that session.** SIGTERM to the
+server gives its normal `QUIT`; at the next prompt Claude Code drops the
+`event` tool and reports `plugin:agent-irc:irc` as failed to connect, every
+hook says `not connected`, nothing reconnects, and the MCP log records no
+close (live 2026-12-22, 2.1.354). A real report that day was exactly this, a
+deliberate switch-off of the servers: check for a kill before looking for a
+plugin fault.
 
 **`Interrupt` is Codex's hook event, not Claude Code's.** `claude plugin
 validate` answers a shared hooks file that declares it with
@@ -692,7 +713,7 @@ never produced the evidence (noted why).
 | Item | Claude Code | Codex |
 |---|---|---|
 | `clientInfo.name` in `initialize` | `"claude-code"` (2026-09-05) | `"codex-mcp-client"` (2026-09-05); `detect_harness()` maps it to `"codex"` |
-| `model` in the hook payload | absent from every event's schema (2026-09-05); the model comes from the transcript instead | present, and `hooks/codex.json` whitelists it for every event (2026-09-05) |
+| `model` in the hook payload | 2.1.261: absent from every event's schema (2026-09-05); 2.1.354: on `PreToolUse`, `PostToolUse`, `Stop`, `PermissionRequest` and some `SessionStart`s (trap above), still not on `UserPromptSubmit` (2026-12-22), so the model still comes from the transcript | present, and `hooks/codex.json` whitelists it for every event (2026-09-05) |
 | `${tool_input}` substitution: object or string | string, JSON-encoded (`clean()` parses it) (2026-09-05) | same: a JSON-encoded string once inside the `mcp_tool` `input` template; confirmed by a correctly-formatted `⚙ Bash 0.1s: echo verify-ok` IRC line (2026-09-05) |
 | absent field: empty string or literal placeholder | empty string, never `${name}` (2026-09-05) | not independently confirmed — Codex's per-event field whitelist (see trap above) is a static, all-or-nothing check, not a per-instance one; no test exercised a field that's valid for an event but unpopulated in one particular instance of it (2026-09-05) |
 | `server` reference for the plugin MCP server in `mcp_tool` hooks | `plugin:agent-irc:irc` | must be the bare name from `.mcp.codex.json` (`"irc"`); the plugin-qualified form silently never calls `tools/call` (2026-09-05, see trap above) |
@@ -746,7 +767,7 @@ and `GETTY_HOME`, a file mirror. Codex not run.
 | cold install through the 0.3.3 starter | connected 4.5 s after start, install included; `.downloads/` and `.staging/` of the target empty afterwards, no `.installing` (a killed install and the watchdog not exercised) |
 | `-p` with one `Bash` call | `▶ session`, the prompt, `⚙ Bash`, `⇄ model`, `✔ turn`, exactly one `QUIT`; stderr empty |
 | `-p` `SessionEnd` | with the matcher: no failure; HEAD without it: `SessionEnd hook … failed: MCP server … is not connected` |
-| `/clear`, `/resume` (pty) | `■ session ended (clear)` / `(resume)`, then the new `▶ session`, one JOIN; `/resume` back to a session retired by `/clear` was not mirrored (seen once, cause confirmed by test, fixed in k21; the fix not re-run live) |
+| `/clear`, `/resume` (pty) | `■ session ended (clear)` / `(resume)`, then the new `▶ session`, one JOIN; `/resume` back to a session retired by `/clear` was not mirrored (seen once, cause confirmed by test, fixed in k21; the fix verified live on 2.1.354, below) |
 | `/exit` (pty) | tree and HEAD alike: only the `QUIT` summary, no `■` line; HEAD: `mcp_tool hook skipped — … (no MCP client context)` |
 
 Claude Code 2.1.345 (k24, 2026-12-11), the agent-bun-runtime 0.3.4 starter:
@@ -758,6 +779,28 @@ afterwards. The ircd saw `▶ session`, `» <prompt>`, `⚙ Bash`, `⇄ model
 claude-haiku-5-5`, `✔ turn` and exactly one `QUIT`; stderr empty. Not run: an
 https mirror (0.3.4's https-only redirect path), Codex, an interactive session,
 a marketplace install, macOS, Windows.
+
+Claude Code 2.1.354 (k1, 2026-12-22): haiku, Bun 1.4.5 (`linux-x64-baseline`),
+the plugin exported from `d28e159`, the fake ircd, isolated `HOME`,
+`CLAUDE_CONFIG_DIR` and `GETTY_HOME`; Codex not run.
+
+- Changed: `model` in some payloads (the model trap above).
+- Unchanged: `${tool_input}` a JSON-encoded string, absent fields `''`; server
+  reference `plugin:agent-irc:irc`; one `QUIT` on SIGINT/SIGTERM; no `SessionEnd`
+  failure on `-p` stderr; `/clear` rollover with one JOIN; `/exit` only the
+  `QUIT`; idle notification 60 s after the turn; `⚠ permission: Bash: …`;
+  `read_messages` (both allowed DMs in order, the stranger's absent).
+- `claude plugin disable` does not stop running servers, they keep mirroring;
+  a new session does not list the plugin at all. Cache directory gone: a
+  running server continues, a new session has no plugin (`plugin-cache-miss`).
+  Mirror unreachable and no slot: `✘ Failed to connect — CONNECTION_CLOSED`.
+- In this repository a session also reads `.mcp.json` as project config and
+  reports a second server `irc` with ENOENT on
+  `${CLAUDE_PLUGIN_ROOT}/bin/agent-irc`: harmless, `plugin:agent-irc:irc`
+  connects beside it.
+- For the next live check: auto mode was the default, so `PermissionRequest`
+  needs `--permission-mode default`; a plugin from a directory marketplace runs
+  from its source directory, not from the cache.
 
 **The settings key is `agent-irc.channels`, not `channels`.** The channel list
 sits inside the `agent-irc` object of `settings.json`; a bare top-level

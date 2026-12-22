@@ -117,6 +117,23 @@ describe("SessionCoreTests", () => {
     );
   });
 
+  // Claude Code 2.1.354 puts `model` on tool events and Stop, not on the prompt.
+  test("a payload model on tool events and Stop neither repeats nor flips the model", () => {
+    const tool = (event: string, id: string, model: string, kw: Rec = {}) =>
+      s.handle(base({ event, model, tool_name: "Bash", tool_use_id: id, tool_input: { command: "ls" }, ...kw }));
+    s.handle(base({ event: "UserPromptSubmit", prompt: "hi" }));
+    append(assistant("r0", { input_tokens: 1, output_tokens: 1 }));
+    // a subagent's call first, then the session's own in another spelling
+    const sub = { agent_id: "a1", agent_type: "Explore" };
+    expect(tool("PreToolUse", "t1", "claude-haiku-5-5", sub)).toEqual(["⇄ model claude-fable-5-1"]);
+    expect(tool("PreToolUse", "t2", "claude-fable-5-1[1m]")).toEqual([]);
+    expect(tool("PostToolUse", "t2", "claude-fable-5-1[1m]")).toEqual(["⚙ Bash 0.0s: ls"]);
+    expect(s.model).toBe("claude-fable-5-1");
+    expect(s.handle(base({ event: "Stop", model: "claude-fable-5-1[1m]" }))).toEqual([
+      "✔ turn · 0.0s · 1 tools · 1 in / 1 out · claude-fable-5-1",
+    ]);
+  });
+
   test("test_no_session_line_without_session_id", () => {
     expect(s.handle({ event: "PreToolUse", tool_name: "Bash" })).toEqual([]);
   });

@@ -356,11 +356,12 @@ export class Session {
   /**
    * The model on its own line, once, when the session line went out without it.
    *
-   * Claude Code's hook payloads carry no model at all and a fresh session's
+   * Claude Code's UserPromptSubmit carries no model and a fresh session's
    * transcript has no assistant record yet when the first UserPromptSubmit
    * fires, so the model is unknown at announce time. It shows up in the
    * transcript with the first assistant message, which is written before the
-   * first tool call -- one line after the prompt, in practice.
+   * first tool call -- one line after the prompt, in practice. The model that
+   * newer Claude Code versions put on tool events is not used here.
    */
   private modelLine(): string[] {
     if (this.modelAnnounced || this.sessionId === null) return [];
