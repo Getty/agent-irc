@@ -1,0 +1,28 @@
+---
+class: standard
+completed: 2026-12-22T23:05:18Z
+created: 2026-12-22T20:42:23Z
+id: 28
+priority: low
+started: 2026-12-22T22:50:52Z
+status: done
+tags:
+- bug
+- server
+title: A stray SubagentStop after each main Stop shows as 'subagent agent done'
+updated: 2026-12-22T23:05:25Z
+---
+
+Seen live on claude 2.1.356 (2026-12-22, one interactive session, found in k26): after each of two main Stop events Claude Code fired an extra SubagentStop with an agent_id, an empty agent_type and the main model, with no SubagentStart before it and no transcript file. Which internal agent this is, is unknown. Replaying the recorded hook inputs into dist/server.js printed "⇠ subagent agent done · 0 tools" both times; not yet seen with the unmodified plugin in a live session. Check first: does the unmodified plugin show the line live. Caution: a real subagent whose SubagentStart was missed must still be reported, and async hooks can reorder events. Done: failing test, then a SubagentStop with no agent_type, no known start and no readable transcript prints nothing.
+
+2026-12-22 22:50 Step 1: live check with the unmodified plugin, isolated environment (agent-irc-live-check).
+
+2026-12-22 22:59 Step 1 done (live, claude 2.1.356, Bun 1.4.5, unmodified 579e652, fake ircd): interactive, 5 main Stops -> stray '⇠ subagent agent done · 0 tools' after 3 (0.7-0.9 s after the turn line). -p run: 2 main Stops, none, no prompt_suggestion in the debug log. Debug log ties each stray to 'Forked agent [prompt_suggestion]'. Stray: agent_type empty, no SubagentStart, agent_transcript_path set but file never exists; last_assistant_message is the suggestion text once, absent twice. Real subagent: agent_type set, SubagentStart, transcript exists at hook time. Payloads kept in the scratch dir /tmp/k28-vSb7EI (rec/).
+
+2026-12-22 23:00 Step 1 done: confirmed live with the unmodified plugin (claude 2.1.356): after 3 of 5 main Stops; source is Claude Code's prompt suggestion agent. Step 2: failing test, then fix (agent-irc-worker).
+
+2026-12-22 23:01 Step 2 done (Bun 1.4.5): onSubagentStop prints nothing when agent_type, known start and readable transcript are all missing (new Tail.readable() in src/usage.ts); any one alone still reports. Red before the fix: '⇠ subagent agent done · 0 tools' (claude and codex cases). Return comes after subagentUsage(), so aheadSubagent is cleared and totals stay untouched (mutation-checked). dist rebuilt, CLAUDE.md model trap updated. Targeted tests 101 pass, typecheck, bun run check, starter cmp ok; replay of the recorded hook payloads through Session: 3 strays silent, Explore stop reported. Full bun test not run, no live run with the fix. Uncommitted.
+
+2026-12-22 23:04 Review (agent-irc-reviewer): READY to commit, no blocking findings. Candidate: uncommitted tree on 579e652 (CLAUDE.md, dist/server.js, src/events.ts, src/usage.ts, tests/events_subagents.test.ts), all owned by agent-irc-worker. Check run on a copy of the tree, Bun 1.4.5, 4 CPUs: typecheck ok; bun test twice with AGENT_IRC_BUN_MIRROR=file://..., each 416 pass, 0 fail, 0 skip; bun run check ok; starter cmp .sh/.ps1 ok. Mutations: removing the fix or any one of its three conditions turns tests red. Recorded payloads replayed through the bundle over JSON-RPC against the fake ircd: HEAD prints 3 'subagent agent done' lines, the candidate none; Explore stop and QUIT totals the same. CLAUDE.md wording agrees with the payloads, ircd log and debug logs. Nit (optional): a stray stop that is the first event a server sees still prints the session line (src/events.ts handle()); not seen live, outside the card. No live run with the fix; Codex not run live.
+
+2026-12-22 23:05 Committed as 240b679 on main (local, not pushed).
