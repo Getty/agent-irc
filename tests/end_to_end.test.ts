@@ -531,9 +531,21 @@ describe("StdioRulesTests", () => {
     const server = await startSession(fake);
     await server.out.line(); // initialize's answer
     await server.out.line(); // the event's
-    // The reader's end of the pipe goes away; the next answer meets EPIPE.
+    // The reader's end of the pipe goes away; an answer then meets EPIPE. Not
+    // always the first one: Bun's cancel() can resolve before the descriptor
+    // is closed, and an answer written in between is taken without an error.
+    // So keep asking until the server ends; one that ignores EPIPE never does.
     await server.out.cancel();
-    server.write(rpc(3, "ping", {}));
+    const exited = server.proc.exited.then(() => true);
+    for (let id = 3, ended = false; !ended; id++) {
+      try {
+        server.write(rpc(id, "ping", {}));
+      } catch (e) {
+        // The server is gone and `exited` not yet settled: its stdin is closed too.
+        expect((e as { code?: unknown }).code).toBe("EPIPE");
+      }
+      ended = await Promise.race([exited, sleep(0.05).then(() => false)]);
+    }
     const [code, err] = await Promise.all([server.proc.exited, server.err]);
     expect(code).toBe(0);
     expect(err).toMatch(/agent-irc: stdout gone \(EPIPE\), stopping/);

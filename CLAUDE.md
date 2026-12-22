@@ -136,7 +136,11 @@ tests/*.test.ts              bun:test; tests/fakeirc.ts is the fake ircd,
   129). Two Bun behaviours this relies on, measured on Bun 1.4.5,
   2026-11-27: Bun ignores `SIGPIPE`, so a reader that went away shows as
   `EPIPE` from `writeSync` and the loop stops with 0
-  (`tests/end_to_end.test.ts`, "stdout gone"); and a SIGINT and SIGTERM
+  (`tests/end_to_end.test.ts`, "stdout gone", which pings until the server
+  ends: in the parent, `reader.cancel()` on a `Bun.spawn` stdout can resolve
+  before the descriptor is closed, and an answer written in between is taken
+  without an error -- 11 of 240 rounds under load, Bun 1.4.5, 2026-12-22);
+  and a SIGINT and SIGTERM
   sent back to back reach the listeners in no fixed order -- 7 of 10
   SIGTERM first, whichever was sent first (part A saw 3 of 3) -- where
   Python always runs SIGINT's handler first, by signal number. Only the
