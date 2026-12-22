@@ -1,0 +1,27 @@
+---
+claimed_at: 2026-12-22T02:17:33Z
+claimed_by: agent-irc
+class: standard
+completed: 2026-12-22T02:17:39Z
+created: 2026-12-11T04:31:02Z
+id: 25
+priority: low
+started: 2026-12-22T01:49:27Z
+status: done
+tags:
+- tests
+title: 'Flaky: end_to_end ''stdout gone'' timeout under load'
+updated: 2026-12-22T02:17:39Z
+---
+
+tests/end_to_end.test.ts "stdout gone" timed out (20 s) once in four full bun test runs at load average ~8; 6/6 green alone. Seen in the k24 review, unrelated to the starter change.
+
+2026-12-22 01:56 Cause: the test, not the server. In the parent, Bun 1.4.5's reader.cancel() on a Bun.spawn stdout can resolve before the descriptor is closed; the test's single ping could be answered into the still open socket without EPIPE, and the server then rightly waits on stdin.
+Evidence: probe (240 rounds, 16 busy loops, 4 probes parallel): 11 hangs; in each one shown the server had written all 3 answers (3 write syscalls, 126 bytes), sat in epoll_wait, and a second ping gave EPIPE and exit 0. IRC is not involved: the probe had no channel configured.
+Fix: tests/end_to_end.test.ts pings every 50 ms until the server exits (EPIPE on its stdin tolerated: Bun throws it synchronously when the child is dead but exited not yet settled); timeout still 20 s. One sentence in CLAUDE.md. src/ and dist/ unchanged.
+Under load (16 busy loops, 6 runners): before 9 of 150 failed, after 0 of 360. Mutated dist in a scratch copy (loop goes on after EPIPE, logged or silent): the test fails both times.
+Check, Bun 1.4.5: typecheck 0, bun test twice 404 pass 5 skip 0 fail, bun run check 0, starters cmp equal.
+
+2026-12-22 02:11 Review: APPROVE. Files: tests/end_to_end.test.ts, the reader.cancel() hunk in CLAUDE.md. Check run by the reviewer on this tree, Bun 1.4.5: typecheck 0, bun run check 0, starters cmp equal, bun test twice in full with a local file mirror 408 pass 0 fail 0 skip each. 'stdout gone' under 16 busy processes, 6 runners: new test 180/180 green, HEAD's test 16 of 72 timed out. dist mutated in a scratch copy to go on after EPIPE (logged and silent): test fails both times. No findings.
+
+2026-12-22 02:17 Committed as 7c721fa (local, not pushed). No Changes entry: tests and docs only.
