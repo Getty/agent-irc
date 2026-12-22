@@ -1,0 +1,19 @@
+---
+class: standard
+created: 2026-12-22T23:06:02Z
+id: 29
+priority: low
+status: backlog
+tags:
+- bug
+- server
+title: Lines still queued at the end of a -p run, the QUIT included, are lost to Claude
+  Code's SIGKILL
+updated: 2026-12-22T23:06:02Z
+---
+
+Seen once, live on claude 2.1.356 (2026-12-22, one -p run with an Explore subagent, default flood settings, found in k28). The second "✔ turn" line and the QUIT summary never reached the ircd: its last line came at 23:58:20.059, lines were leaving one per 2 s. The debug log shows SIGINT at 20.652, SIGTERM at 20.754, SIGKILL at 21.158, so the server had about 0.5 s, while DRAIN_BUDGET is 2 s and STOP_BUDGET 1.5 s.
+
+Inferred, not proven: shutdown waited for the flood bucket and was killed before it wrote the QUIT. The interactive session of the same check, with nothing queued, sent its QUIT.
+
+Check first: reproduce with a filled queue and SIGINT, SIGTERM +0.1 s, SIGKILL +0.5 s against the fake ircd. Done: the QUIT summary arrives within that time even with lines queued. What happens to the queued lines (dropped with a notice or sent past the flood limit) is a decision to write down.
