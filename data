@@ -1,0 +1,22 @@
+---
+class: standard
+created: 2026-12-23T17:52:48Z
+id: 31
+priority: low
+status: backlog
+tags:
+- bug
+- server
+title: 'Windows paths: py.ts dirname and basename split on / only'
+updated: 2026-12-23T17:55:22Z
+---
+
+No released user is affected: the plugin is off on Windows (bin/agent-irc.exe, mcpoff). To be fixed before it is ever switched on there. Found live in k30 (Windows 11 VM, claude 2.1.357, Bun 1.4.5), the same in 0.11.2.
+
+- The subagent transcript path is derived from transcript_path with a dirname that knows no backslash and comes out relative, so it is never read: the "subagent … done" line has no tokens or model, and the totals leave them out. The agent_transcript_path of the payload reads fine.
+- The default nick is built from the whole cwd instead of the folder name.
+- Six tests fail on Windows from these two; a seventh, "debug logs the raw event", expects unescaped backslashes (the test, not the server).
+
+Done: tests with drive-letter and backslash paths, red first, then green; POSIX output unchanged.
+
+2026-12-23 17:55 Review of k30, third effect, read from the code and run on Linux with a drive-letter path, not seen on Windows: ancestors() in src/config.ts uses abspath and dirname from src/py.ts, a drive-letter path counts as relative, so no trust marker would match and project config would be ignored. abspath/isabs need the fix too, not only dirname and basename.
