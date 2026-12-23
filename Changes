@@ -1,6 +1,8 @@
 Revision history for agent-irc
 
 {{$NEXT}}
+
+0.11.3    2026-12-23 18:12:00Z
   - No more stray "subagent agent done · 0 tools" line after a turn: Claude
     Code's prompt suggestion agent is no longer reported as a subagent.
   - A session whose first mirrored event comes from a subagent is announced

@@ -3160,7 +3160,7 @@ async function serve(input, output, options) {
 }
 
 // src/version.ts
-var VERSION = "0.11.2";
+var VERSION = "0.11.3";
 
 // src/server.ts
 var realConnection = (...args) => new IrcConnection(...args);
