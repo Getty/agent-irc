@@ -1,0 +1,40 @@
+---
+claimed_at: 2026-12-23T17:55:27Z
+claimed_by: agent-irc
+class: standard
+completed: 2026-12-23T17:55:42Z
+created: 2026-12-23T17:37:04Z
+id: 30
+priority: medium
+started: 2026-12-23T17:55:42Z
+status: done
+tags:
+- live-check
+title: Live check of k26 and k28 with the fix, on Windows, before 0.11.3
+updated: 2026-12-23T17:55:47Z
+---
+
+Neither fix has run in a real session yet. On a Windows 11 VM with claude and haiku models, against the fake ircd on loopback only.
+
+The plugin is off on Windows (bin/agent-irc.exe, mcpoff), so two parts:
+1. Unmodified plugin: the session runs, no hook error, nothing reaches the ircd.
+2. A scratch copy whose .mcp.json starts Bun with dist/server.js, all else from the commit: a session first seen in a subagent tool call is announced with its own model (k26); no "subagent agent done" line after a turn although the stray SubagentStop fired, while a real subagent is still reported (k28); /clear then /resume back is mirrored (k21) if an interactive session is possible.
+Each with v0.11.2 as the control where it is cheap.
+
+Done: observations with claude and Bun version noted here; what could not be run is named.
+
+2026-12-23 17:52 Live check done (Windows 11 VM, claude 2.1.357, Bun 1.4.5 windows-x64-baseline, main claude-haiku-5-5, subagent claude-haiku-4-5, fake ircd on loopback; 240b679, control v0.11.2).
+A, unmodified plugin, -p: mcpoff connects, no hook error, nothing reaches the ircd.
+B = only .mcp.json swapped to start Bun + dist/server.js (not a supported install).
+k26 live (hooks cut to Bash PreToolUse + Stop; payload of first event: subagent agent_id, model haiku-4-5): head '▶ session … · claude claude-haiku-5-5', v0.11.2 '… claude-haiku-4-5'. Fix confirmed.
+k28 live: folder untrusted, trust dialog shown and declined, so no interactive run. Instead a multi-turn stream-json -p session with --prompt-suggestions, where the stray SubagentStop (empty agent_type) really fires: head 4 strays, 0 'subagent agent done' lines, real probe subagent reported; v0.11.2 7 strays, 7 lines. Fix confirmed. /clear live: mirrored over one JOIN.
+k21: /resume not available in that mode; REPLAY of recorded payloads (resume SessionEnd synthesized): head announces session A again and mirrors it, v0.11.2 stays silent.
+New, Windows only, same in v0.11.2 (not a regression): src/py.ts dirname/basename split only on '/'. (1) subagent transcript path comes out relative, so the live line is '⇠ subagent probe done · 5.1s · 1 tools' without tokens or model, and they are missing from the totals; the payload's agent_transcript_path reads fine (11k in / 211 out). (2) the nick is built from the whole cwd (c-users-…) instead of the folder name. Main transcript tokens and tools in '✔ turn' read correctly.
+Tests on the VM (events_session, events_subagents, server): 70 pass, 7 fail: 5 subagent ones from (1), 'session flow' from (2), 'debug logs the raw event' expects unescaped backslashes (test side).
+Not run: interactive session, live /resume, Codex, the starter on Windows. VM folder and own processes removed; claude's own transcripts, cache and project entry of the runs remain.
+
+2026-12-23 17:52 Step 2: record the findings in CLAUDE.md (agent-irc-worker) and widen the k21 entry in Changes (agent-irc-release-manager), then review and commit. The Windows path bug is k31.
+
+2026-12-23 17:55 Review (agent-irc-reviewer) of the text changes: READY. Full check on that tree, Bun 1.4.5, Linux: typecheck 0, bun test 415 pass 0 fail 1 skip (a skill missing in the copy; with it that file is 12 pass), bun run check 0, starter cmp equal. Release review of v0.11.2..240b679: ready, nothing blocking, bun test 416 pass 0 fail twice.
+
+2026-12-23 17:55 Committed as e48c88f (not pushed).
