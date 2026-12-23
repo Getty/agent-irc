@@ -227,7 +227,9 @@ call is written before the tool runs. A subagent's `PreToolUse`,
 session's own events have no `agent_id`; and `transcript_path` is the main
 transcript on all of them (live on 2.1.356, 2026-12-22, sonnet with a haiku
 subagent). One `SubagentStop` is different: after some main `Stop`s (3 of 5,
-0.7-0.9 s later; none after 2 in a `-p` run) Claude Code's prompt suggestion
+0.7-0.9 s later; none after 2 in a `-p` run, but on 2.1.357 a multi-turn `-p
+--input-format stream-json --prompt-suggestions` session does fire it, so it can
+be reproduced without a pty, 2026-12-23, k30) Claude Code's prompt suggestion
 agent (`Forked agent [prompt_suggestion]` in the debug log) fires one with an
 `agent_id`, an empty `agent_type` and the *main* model, without a
 `SubagentStart`; its `agent_transcript_path` names a file that is never
@@ -819,6 +821,18 @@ the plugin exported from `d28e159`, the fake ircd, isolated `HOME`,
 - For the next live check: auto mode was the default, so `PermissionRequest`
   needs `--permission-mode default`; a plugin from a directory marketplace runs
   from its source directory, not from the cache.
+
+Claude Code 2.1.357 on Windows (k30, 2026-12-23): a Windows 11 VM, haiku, Bun
+1.4.5 (`windows-x64-baseline`), `240b679` with v0.11.2 as the control, the fake
+ircd. The unmodified plugin (`-p`): mcpoff connects, no hook error, nothing
+reaches the ircd. With only `.mcp.json` swapped to start Bun on
+`dist/server.js` directly (a test setup, not a supported install): the k26 and
+k28 fixes confirmed live, the control shows both bugs; `/clear` live, mirrored
+over one JOIN; k21 only as a replay of recorded payloads (the resume
+`SessionEnd` synthesized), since the session was a stream-json `-p` one, where
+`/resume` is not available. `src/py.ts` splits paths on `/` only, which breaks
+the subagent transcript path and the default nick on Windows: k31. Not run: an
+interactive session, a live `/resume` there, Codex, the starter on Windows.
 
 **The settings key is `agent-irc.channels`, not `channels`.** The channel list
 sits inside the `agent-irc` object of `settings.json`; a bare top-level

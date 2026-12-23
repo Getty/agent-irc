@@ -48,5 +48,6 @@ place of the server, which connects and does nothing, so the hooks report no
 missing server and nothing reaches IRC (see
 [winlaunch/README.md](../winlaunch/README.md)). Under Codex the server is
 started as `sh -c …`, which a Windows machine without a POSIX `sh` cannot
-run: the server does not start, and nothing reaches IRC either. Neither has
-been tried on a real Windows machine with this version.
+run: the server does not start, and nothing reaches IRC either. The
+Claude Code half was seen on a Windows 11 machine; the Codex half has not been
+tried on one.
